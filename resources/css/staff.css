@@ -1,0 +1,54 @@
+:root {
+    --staff-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --staff-display: Georgia, "Times New Roman", serif;
+}
+
+.fi-body {
+    --font-family: var(--staff-sans);
+    font-family: var(--staff-sans);
+}
+
+.fi-simple-layout {
+    background: radial-gradient(ellipse at 50% 8%, #fffcf7 5%, #faede8 65%, #f5e5e6);
+}
+
+.fi-simple-main {
+    border-top: 4px solid #901947;
+}
+
+.fi-simple-main button[type="submit"].fi-color-primary {
+    background-color: #901947;
+    color: #fff;
+}
+
+.fi-simple-main button[type="submit"].fi-color-primary:hover {
+    background-color: #72123a;
+}
+
+.staff-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    color: #30202d;
+    font: 700 1.6rem/1 var(--staff-display);
+    text-align: start;
+}
+
+.staff-brand small {
+    display: block;
+    margin-top: .25rem;
+    color: #645361;
+    font: 650 .78rem/1.2 var(--staff-sans);
+}
+
+.staff-public-link {
+    margin-top: 1.5rem;
+    color: #901947;
+    font-size: .875rem;
+    text-align: center;
+}
+
+.staff-public-link a {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
