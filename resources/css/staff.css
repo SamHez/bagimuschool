@@ -1,6 +1,6 @@
 :root {
-    --staff-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --staff-display: Georgia, "Times New Roman", serif;
+    --staff-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --staff-display: var(--staff-sans);
 }
 
 .fi-body {

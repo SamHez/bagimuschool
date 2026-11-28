@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Enums\SubmissionKind;
+use App\Models\Submission;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+abstract class SubmissionResource extends SchoolResource
+{
+    protected static ?string $model = Submission::class;
+
+    protected static SubmissionKind $kind;
+
+    protected static ?string $recordTitleAttribute = 'reference';
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('kind', static::$kind->value);
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canViewAny() && $record->kind === static::$kind;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canView($record);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        $statuses = static::$kind->statuses();
+        $timezone = config('workflows.timezone');
+
+        return $schema->components([
+            Section::make('Submission')->columns(2)->columnSpanFull()->schema([
+                TextEntry::make('reference')->copyable(),
+                TextEntry::make('status')->badge()->formatStateUsing(fn (string $state) => $statuses[$state]),
+                TextEntry::make('name')->label(match (static::$kind) {
+                    SubmissionKind::Admission => 'Parent or guardian',
+                    SubmissionKind::Recruitment => 'Applicant',
+                    SubmissionKind::Enquiry => 'Contact name',
+                }),
+                TextEntry::make('phone'),
+                TextEntry::make('email')->placeholder('—'),
+                TextEntry::make('created_at')->label('Received')->dateTime('j M Y, H:i', timezone: $timezone),
+                TextEntry::make('notified_at')->label('Staff notification sent')
+                    ->dateTime('j M Y, H:i', timezone: $timezone)->placeholder('Not yet sent'),
+                ...match (static::$kind) {
+                    SubmissionKind::Admission => [
+                        TextEntry::make('pupil_name')->label('Pupil'),
+                        TextEntry::make('intake_label')->label('Intake'),
+                        TextEntry::make('class_label')->label('Class'),
+                    ],
+                    SubmissionKind::Recruitment => [TextEntry::make('vacancy_title')->label('Vacancy')],
+                    SubmissionKind::Enquiry => [
+                        TextEntry::make('enquiry_type')->label('Enquiry type')->formatStateUsing(fn (string $state) => $state === 'visit' ? 'Visit' : 'General'),
+                        TextEntry::make('message')->columnSpanFull(),
+                    ],
+                },
+            ]),
+            Section::make('Notes and status history')->columnSpanFull()->schema([
+                RepeatableEntry::make('events')->hiddenLabel()->columns(2)->schema([
+                    TextEntry::make('staffMember.name')->label('Recorded by')->placeholder('Online submission'),
+                    TextEntry::make('created_at')->label('When')->dateTime('j M Y, H:i', timezone: $timezone),
+                    TextEntry::make('from_status')->label('Previous status')->formatStateUsing(fn (string $state) => $statuses[$state])->placeholder('—'),
+                    TextEntry::make('to_status')->label('New status')->formatStateUsing(fn (string $state) => $statuses[$state])->placeholder('—'),
+                    TextEntry::make('note')->columnSpanFull()->hidden(fn ($state) => blank($state)),
+                ]),
+            ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        $statuses = static::$kind->statuses();
+        $context = match (static::$kind) {
+            SubmissionKind::Admission => [
+                TextColumn::make('intake_label')->label('Intake'),
+                TextColumn::make('class_label')->label('Class'),
+            ],
+            SubmissionKind::Recruitment => [TextColumn::make('vacancy_title')->label('Vacancy')],
+            SubmissionKind::Enquiry => [
+                TextColumn::make('enquiry_type')->label('Type')->badge()
+                    ->formatStateUsing(fn (string $state) => $state === 'visit' ? 'Visit' : 'General'),
+            ],
+        };
+        $filters = match (static::$kind) {
+            SubmissionKind::Admission => [
+                static::contextFilter('intake_label', 'Intake'),
+                static::contextFilter('class_label', 'Class'),
+            ],
+            SubmissionKind::Recruitment => [static::contextFilter('vacancy_title', 'Vacancy')],
+            SubmissionKind::Enquiry => [SelectFilter::make('enquiry_type')->label('Enquiry type')->options(['general' => 'General', 'visit' => 'Visit'])],
+        };
+
+        return $table->columns([
+            TextColumn::make('reference')->searchable(),
+            TextColumn::make('name')->searchable(),
+            ...$context,
+            TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => $statuses[$state]),
+            TextColumn::make('created_at')->label('Received')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
+        ])->filters([SelectFilter::make('status')->options($statuses), ...$filters])
+            ->recordActions([ViewAction::make()])->defaultSort('created_at', 'desc');
+    }
+
+    private static function contextFilter(string $field, string $label): SelectFilter
+    {
+        return SelectFilter::make($field)->label($label)->options(
+            fn () => static::getEloquentQuery()->whereNotNull($field)->distinct()->orderBy($field)->pluck($field, $field)->all(),
+        );
+    }
+}

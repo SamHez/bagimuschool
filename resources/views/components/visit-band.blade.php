@@ -5,8 +5,8 @@
             <p>Find Bagimu in Bbira–Nakabugo, off Mityana Road.</p>
         </div>
         <div class="actions">
-            <a class="button" href="{{ route('contact', absolute: false) }}">Plan a visit <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="{{ route('admissions', absolute: false) }}">Admissions <span aria-hidden="true">→</span></a>
+            <a class="button" href="{{ route('contact', ['visit' => 1], absolute: false) }}#enquiry">Plan a visit <span class="link-arrow" aria-hidden="true"></span></a>
+            <a class="text-link" href="{{ route('admissions', absolute: false) }}">Admissions <span class="link-arrow" aria-hidden="true"></span></a>
         </div>
     </div>
 </section>

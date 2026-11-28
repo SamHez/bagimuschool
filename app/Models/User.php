@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StaffRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -22,7 +23,12 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'admin' && $this->is_admin;
+        return $panel->getId() === 'admin' && ($this->is_admin || $this->staff_role !== null);
+    }
+
+    public function hasStaffAccess(StaffRole $role): bool
+    {
+        return $this->is_admin || $this->staff_role === $role;
     }
 
     /**
@@ -36,6 +42,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'staff_role' => StaffRole::class,
         ];
     }
 }

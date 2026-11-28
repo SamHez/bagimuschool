@@ -23,9 +23,9 @@ The site has separately routed pages. The primary navigation is **Home · About 
 
 ## Visual direction
 
-Use the authentic crest, a warm cream background, deep plum for headings and navigation, berry for primary actions, and ochre for small highlights. Pair an expressive serif headline with a clean sans-serif. Let the scale and composition of the school photography carry the homepage. Use a single asymmetric crop, generous spacing and restrained hand-drawn accents around younger learners’ content. Keep forms, admissions instructions and vacancies visually quiet.
+Use the authentic crest, warm cream, deep wine, berry and gold. Give the homepage a full-bleed photograph, a floating desktop navigation bar, bold sans-serif headlines, and separate areas for the school story, learning and gallery. Keep forms, admissions instructions and vacancies visually quiet.
 
-Use Commuter Sans or Graphik when licensed webfont assets are supplied. Start with a system sans fallback and keep the display and body families in CSS variables for a later typography pass. Exclude Inter from the public site and the branded Filament panel, including framework defaults.
+Use Commuters Sans or Graphik when licensed webfont assets or an authorised web project are supplied. The current build self-hosts Plus Jakarta Sans with its open font licence. The public and staff styles define their font families in CSS variables. Exclude Inter from the public site and the branded Filament panel, including framework defaults.
 
 Green Hills is the main reference for confident photography, visible admissions and easy-to-find learning stages. Acadia informs the section rhythm and editorial hierarchy. Local concepts 1 and 3 inform the softer shapes, and concept 2 informs the institutional warmth. Build an original Bagimu layout around the school’s own crest, content and photos.
 

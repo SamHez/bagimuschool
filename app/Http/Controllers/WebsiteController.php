@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SubmissionKind;
+use App\Models\Article;
+use App\Models\GalleryAlbum;
+use App\Models\Vacancy;
+use App\Support\PublicForms;
 use App\Support\Site;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class WebsiteController extends Controller
@@ -12,14 +18,22 @@ class WebsiteController extends Controller
     public function page(Request $request): Response
     {
         $name = $request->route()->getName();
-        $page = Site::pages()[$name];
+        $page = Site::page($name);
         $view = match ($name) {
             'early-years', 'primary' => 'programme',
-            'admissions-apply', 'privacy' => 'information',
+            'privacy' => 'information',
             default => $name,
         };
+        $data = match ($name) {
+            'home', 'news' => ['articles' => Article::published()->latest('published_at')
+                ->when($name === 'home', fn ($query) => $query->limit(3))->get(['title', 'slug', 'description', 'published_at'])],
+            'admissions' => ['intakes' => Site::openIntakes(), 'canApply' => PublicForms::notice(Site::settings()) !== null],
+            'careers' => ['vacancies' => Vacancy::open()->orderBy('closes_at')->get()],
+            'contact' => $this->contactForm($request),
+            default => [],
+        };
 
-        return $this->render($view, $page, ['name' => $name]);
+        return $this->render($view, $page, ['name' => $name, ...$data]);
     }
 
     public function album(string $slug): Response
@@ -30,51 +44,75 @@ class WebsiteController extends Controller
             ...$album,
             'path' => '/gallery/'.$slug,
             'parent' => 'gallery',
-            'ready' => config('site.pupil_photos_approved'),
+        ], compact('slug'));
+    }
+
+    public function albumImage(string $slug, int $index): BinaryFileResponse
+    {
+        $album = GalleryAlbum::published()->whereSlug($slug)->firstOrFail();
+        $file = array_values($album->images)[$index]['file'] ?? null;
+        abort_unless(is_string($file) && preg_match('~^gallery/[a-z0-9_-]+\.(jpe?g|png|webp)$~iD', $file, $matches), 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($file), 404);
+
+        $mime = match (strtolower($matches[1])) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+        };
+
+        return response()->file($disk->path($file), [
+            'Cache-Control' => 'public, no-cache',
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
     public function article(string $slug): Response
     {
-        $article = config('site.articles')[$slug] ?? abort(404);
+        $article = Article::published()->whereSlug($slug)->firstOrFail();
 
         return $this->render('article', [
-            ...$article,
+            ...$article->only('title', 'description'),
             'path' => '/news/'.$slug,
             'parent' => 'news',
+            'og_type' => 'article',
             'ready' => true,
-        ]);
+        ], compact('article'));
     }
 
     public function vacancy(string $slug): Response
     {
-        $vacancy = config('site.vacancies')[$slug] ?? abort(404);
+        $vacancy = Vacancy::open()->whereSlug($slug)->firstOrFail();
 
         return $this->render('vacancy', [
-            ...$vacancy,
+            ...$vacancy->only('title', 'description'),
             'path' => '/careers/'.$slug,
             'parent' => 'careers',
             'ready' => true,
+        ], [
+            'vacancy' => $vacancy,
+            'canApply' => PublicForms::notice(Site::settings()) !== null,
         ]);
     }
 
-    public function vacancyApply(string $slug): Response
+    private function contactForm(Request $request): array
     {
-        $vacancy = config('site.vacancies')[$slug] ?? abort(404);
+        $notice = PublicForms::notice(Site::settings());
 
-        return $this->render('information', [
-            'title' => 'Apply for '.$vacancy['title'],
-            'description' => 'Contact Bagimu to enquire about this vacancy.',
-            'path' => '/careers/'.$slug.'/apply',
-            'parent' => 'careers',
-            'ready' => false,
-        ], ['name' => 'vacancy-apply']);
+        return [
+            'notice' => $notice,
+            'token' => $notice === null ? null : PublicForms::issue($request, SubmissionKind::Enquiry, $notice),
+        ];
     }
 
     public function photo(string $photo, string $width): BinaryFileResponse
     {
         $photos = config('site.photos');
         abort_unless(Site::canShowPupilPhotos() && isset($photos[$photo]) && $photo !== 'campus', 404);
+
+        abort_unless($width !== '1920' || ($photos[$photo]['large_width'] ?? null) === 1920, 404);
 
         return response()->file(resource_path("school-photos/$photo-$width.webp"), [
             'Content-Type' => 'image/webp',

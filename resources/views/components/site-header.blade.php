@@ -1,9 +1,15 @@
-<header class="site-header">
+<header class="site-header{{ request()->routeIs('home') ? ' site-header-home' : '' }}">
     <div class="utility">
         <div class="wrap utility-inner">
             <a class="mobile-home" href="{{ route('home', absolute: false) }}" @if(request()->routeIs('home')) aria-current="page" @endif>Home</a>
-            <a href="{{ route('contact', absolute: false) }}">{{ config('site.location') }}</a>
-            <a href="{{ route('careers', absolute: false) }}">Careers <span aria-hidden="true">↗</span></a>
+            <div class="utility-contact">
+                <a href="{{ route('contact', absolute: false) }}">{{ config('site.location') }}</a>
+                <a class="utility-phone" href="tel:{{ \App\Support\Site::telephone() }}">{{ \App\Support\Site::phone() }}</a>
+            </div>
+            <div class="utility-links">
+                <a class="utility-news" href="{{ route('news', absolute: false) }}">News</a>
+                <a href="{{ route('careers', absolute: false) }}">Careers</a>
+            </div>
         </div>
     </div>
     <div class="wrap header-inner">
@@ -24,6 +30,6 @@
             @endforeach
             <a class="mobile-careers" href="{{ route('careers', absolute: false) }}" @if(request()->routeIs('careers')) aria-current="page" @endif>Careers</a>
         </nav>
-        <a class="button header-action" href="{{ route('admissions', absolute: false) }}">Apply for admission <span aria-hidden="true">↗</span></a>
+        <a class="button header-action" href="{{ route('admissions', absolute: false) }}">Apply for admission <span class="link-arrow" aria-hidden="true"></span></a>
     </div>
 </header>

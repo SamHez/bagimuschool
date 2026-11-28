@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Enums\StaffRole;
+use App\Filament\Resources\Pages\ManageNews;
+use App\Models\Article;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+
+class ArticleResource extends SchoolResource
+{
+    protected static ?string $model = Article::class;
+
+    protected static ?StaffRole $role = StaffRole::Editor;
+
+    protected static ?string $navigationLabel = 'News';
+
+    private const STATES = ['draft' => 'Draft', 'published' => 'Published'];
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('title')->required()->maxLength(150),
+            TextInput::make('slug')->label('URL slug')->required()->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D')->maxLength(160)->unique(ignoreRecord: true),
+            TextInput::make('description')->required()->maxLength(255)->columnSpanFull(),
+            Textarea::make('body')->required()->maxLength(25000)->rows(12)->columnSpanFull(),
+            static::stage(self::STATES)->live(),
+            static::schoolDate('published_at', 'Publication date')->requiredIf('state', 'published'),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->columns([
+            TextColumn::make('title')->searchable(),
+            TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state]),
+            TextColumn::make('published_at')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
+        ])->filters([SelectFilter::make('state')->options(self::STATES)])
+            ->recordActions([EditAction::make()])->defaultSort('updated_at', 'desc');
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManageNews::route('/')];
+    }
+}

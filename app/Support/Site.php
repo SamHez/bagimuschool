@@ -2,6 +2,13 @@
 
 namespace App\Support;
 
+use App\Models\Article;
+use App\Models\GalleryAlbum;
+use App\Models\Intake;
+use App\Models\SiteSetting;
+use App\Models\Vacancy;
+use Illuminate\Database\Eloquent\Collection;
+
 class Site
 {
     public static function indexingEnabled(): bool
@@ -24,19 +31,71 @@ class Site
         return app()->isLocal() || config('site.pupil_photos_approved');
     }
 
-    public static function albums(): array
+    public static function settings(): ?SiteSetting
     {
-        return static::canShowPupilPhotos() ? config('site.albums') : [];
+        $attributes = request()->attributes;
+        if (! $attributes->has('bagimu.settings')) {
+            $attributes->set('bagimu.settings', SiteSetting::find(1));
+        }
+
+        return $attributes->get('bagimu.settings');
     }
 
-    public static function pages(): array
+    public static function phone(): string
     {
-        $pages = config('site.pages');
-        $pages['gallery']['ready'] = config('site.pupil_photos_approved') && static::albums() !== [];
-        $pages['news']['ready'] = config('site.articles') !== [];
-        $pages['careers']['ready'] = config('site.vacancies') !== [];
+        return static::settings()?->phone ?: config('site.phone');
+    }
 
-        return $pages;
+    public static function telephone(): string
+    {
+        return preg_replace('/[^+0-9]/', '', static::phone());
+    }
+
+    public static function approvedPrivacyNotice(): ?string
+    {
+        $settings = static::settings();
+
+        return $settings?->forms_enabled && filled($settings->privacy_notice) ? $settings->privacy_notice : null;
+    }
+
+    public static function openIntakes(): Collection
+    {
+        return Intake::open()
+            ->withWhereHas('classes', fn ($query) => $query->where('available', true)->orderBy('name'))
+            ->orderBy('closes_at')->get();
+    }
+
+    public static function albums(): array
+    {
+        $albums = GalleryAlbum::published()->latest('id')->get()->mapWithKeys(fn (GalleryAlbum $album) => [
+            $album->slug => [
+                ...$album->only('title', 'description'),
+                'media' => array_values($album->images),
+                'ready' => true,
+            ],
+        ])->all();
+
+        if (static::canShowPupilPhotos()) {
+            $albums += collect(config('site.albums'))->map(fn (array $album) => [
+                ...$album, 'ready' => config('site.pupil_photos_approved'),
+            ])->all();
+        }
+
+        return $albums;
+    }
+
+    public static function page(string $name): array
+    {
+        $page = config('site.pages')[$name];
+        $page['ready'] = match ($name) {
+            'gallery' => collect(static::albums())->contains('ready', true),
+            'news' => Article::published()->exists(),
+            'careers' => Vacancy::open()->exists(),
+            'privacy' => static::approvedPrivacyNotice() !== null,
+            default => $page['ready'],
+        };
+
+        return $page;
     }
 
     public static function breadcrumbs(array $page): array
@@ -71,7 +130,7 @@ class Site
                 'name' => config('site.name'),
                 'url' => $home,
                 'logo' => static::url('/images/bagimu-crest.png'),
-                'telephone' => config('site.telephone_uri'),
+                'telephone' => static::telephone(),
                 'address' => [
                     '@type' => 'PostalAddress',
                     'streetAddress' => config('site.address'),

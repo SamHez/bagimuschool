@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\SchoolWork;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -32,12 +33,13 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.brand'))
             ->brandLogoHeight('3.25rem')
             ->favicon(asset('images/favicon.png'))
-            ->font('system-ui', provider: LocalFontProvider::class)
+            ->font('Plus Jakarta Sans', url: asset('fonts/plus-jakarta-sans.css'), provider: LocalFontProvider::class)
             ->colors(['primary' => Color::hex('#901947')])
             ->darkMode(false)
             ->login()
             ->pages([Dashboard::class])
-            ->widgets([AccountWidget::class])
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
+            ->widgets([SchoolWork::class, AccountWidget::class])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.styles'))
             ->renderHook(PanelsRenderHook::SIMPLE_PAGE_END, fn () => view('filament.public-link'))
             ->middleware([

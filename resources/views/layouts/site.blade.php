@@ -11,7 +11,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#30202d">
+    <meta name="theme-color" content="#3f1026">
     <title>{{ $title }}</title>
     <meta name="robots" content="{{ isset($page) && Site::isIndexable($page) ? 'index, follow' : 'noindex, nofollow' }}">
     @isset($page)
@@ -30,6 +30,8 @@
         <script type="application/ld+json">{!! Site::structuredData($page, $breadcrumbs) !!}</script>
     @endisset
     <link rel="icon" href="{{ asset('images/favicon.png') }}" type="image/png">
+    <link rel="stylesheet" href="{{ asset('fonts/plus-jakarta-sans.css') }}">
+    <x-page-loader />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>

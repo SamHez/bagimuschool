@@ -23,7 +23,7 @@
             <div class="measure">
                 <h2>Working with families</h2>
                 <p>We see parents as a child’s first educators. Teachers and families work together to support children’s learning, share progress and take part in school life.</p>
-                <a class="text-link" href="{{ route('school-life', absolute: false) }}">Explore school life <span aria-hidden="true">→</span></a>
+                <a class="text-link" href="{{ route('school-life', absolute: false) }}">Explore school life <span class="link-arrow" aria-hidden="true"></span></a>
             </div>
         </div>
     </section>

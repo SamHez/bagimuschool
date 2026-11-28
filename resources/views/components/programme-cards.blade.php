@@ -9,7 +9,7 @@
                     <h3>Early Years</h3>
                     <p>Make friends, explore and learn through play.</p>
                 </div>
-                <span class="round-arrow" aria-hidden="true">↗</span>
+                <span class="round-arrow" aria-hidden="true"><span class="link-arrow"></span></span>
             </div>
         </a>
     </article>
@@ -23,7 +23,7 @@
                     <h3>Primary</h3>
                     <p>Build strong foundations, curiosity and confidence.</p>
                 </div>
-                <span class="round-arrow" aria-hidden="true">↗</span>
+                <span class="round-arrow" aria-hidden="true"><span class="link-arrow"></span></span>
             </div>
         </a>
     </article>

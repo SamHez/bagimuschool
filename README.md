@@ -4,13 +4,13 @@
 
 The new website for Bagimu Pre and Primary School in Bbira–Nakabugo, Wakiso. Families will be able to explore the school and apply for an intake online. Teachers will be able to browse vacancies and apply, and school staff will manage both workflows, news and galleries in Filament.
 
-**Project status** · Phase 1 foundation. The public pages and Filament staff sign-in are available locally. Applications, vacancy publishing and editorial management are planned for Phase 2.
+**Project status** · Phase 2. The public site and staff workflows are implemented. Production forms require school-approved privacy text and activation in Filament.
 
 ## Review the project
 
 - [Website structure and implementation plan](docs/WEBSITE-PLAN.md)
 - [Three implementation prompts](docs/WEBSITE-PLAN.md#implementation-prompts) · Run one phase per turn.
-- [Homepage, admissions and careers mockups](docs/mockups/index.html) · Open locally in a browser. The mockups read preview photos from the sibling `PICTURES/` folder in the original project workspace.
+- [Initial planning mockups](docs/mockups/index.html) · These record the original concepts. Use the Laravel preview to review the current site. The mockups read photos from the sibling `PICTURES/` folder.
 - [Content sources and outstanding approvals](docs/CONTENT-INVENTORY.md)
 
 ## Local development
@@ -40,7 +40,25 @@ Create a local staff administrator interactively and sign in at `/admin/login`.
 php artisan bagimu:make-admin
 ```
 
-The command prompts for the staff member’s name, email and password. Use synthetic records for development. The default mailer writes to the local log. The local filesystem disk writes under `storage/app/private`.
+The command prompts for the staff member’s name, email and password. The existing administrator flag still grants full access. For other staff accounts, pass one role per account.
+
+| Role | Access |
+| --- | --- |
+| `admin` | All workspaces and public site settings |
+| `admissions` | Intakes, class availability, admissions applications, general and visit enquiries |
+| `recruiter` | Vacancy publishing, teacher applications and CV downloads |
+| `editor` | News and gallery albums |
+
+### Test the workflows locally
+
+1. Sign in and create a published intake whose opening and closing times span the current time. Create an available class for it.
+2. Create a published vacancy with an active application window. Use synthetic details and a synthetic PDF when submitting a teacher application.
+3. Submit applications and a visit enquiry, then review their records, update statuses and add internal notes in Filament. Staff set dates in Kampala time. Laravel stores them in UTC.
+4. Set the three `SCHOOL_*_MAIL` recipients from `.env.example` to synthetic addresses and keep `MAIL_MAILER=log`. Process the database queue locally with `php artisan queue:work database --queue=school-mail --stop-when-empty --max-time=40 --timeout=15`.
+
+Local development forms accept synthetic data using a test notice. Staging and production require the administrator to enter approved wording under **Site settings** and enable online forms. The approval applies to all three collection paths. A submission stores the notice shown to the applicant. Repeating the same form submission returns its existing receipt.
+
+Teacher CVs and editorial gallery uploads use different directories under `storage/app/private`. The app authorises CV downloads through the staff panel. An album becomes public only when its status is Published and the school has approved its photos. Publish news by setting the status to Published and supplying a publication date.
 
 ## Verification
 
@@ -58,7 +76,19 @@ Production will use cPanel. Build assets locally with `npm ci` and `npm run buil
 - Verify PHP 8.3+ for both web and CLI. Confirm Laravel’s core extensions, including Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Tokenizer and XML, plus `pdo_mysql`, `intl`, `xmlreader` and `zip` for this application and its dependencies.
 - Use Laravel’s `public/` as the document root with its rewrite rules. For a fixed `public_html/`, use EABB’s split layout as a reference. Keep the Laravel app outside the document root and adapt the public front controller and asset paths on staging. Keep `.env`, backups, storage and vendor files private, and verify writable `storage/` and `bootstrap/cache/` directories.
 - Keep `APP_DEBUG=false` outside local development. Set `APP_URL` to the canonical HTTPS origin. `SITE_INDEXABLE` defaults to false and only takes effect in production. Enable it after launch review. Keep `SITE_PUPIL_PHOTOS_APPROVED=false` until permission is confirmed for the selected photos.
-- Confirm the host’s database version, document-root and rewrite controls, PHP CLI access, cron, upload limits and outbound SMTP before cutover. The database queue is the planned production backend for Phase 2 notifications.
+- Confirm the host’s database version, document-root and rewrite controls, PHP CLI access, cron and outbound SMTP before cutover. Set PHP’s upload and POST limits to accommodate a 5 MB PDF and form overhead. Configure `SCHOOL_ADMISSIONS_MAIL`, `SCHOOL_RECRUITMENT_MAIL` and `SCHOOL_ENQUIRIES_MAIL` separately.
+
+### cPanel notification worker
+
+For cron mode, set `SCHOOL_CRON_WORKER=true` and schedule the following every minute in cPanel. Substitute the account’s PHP CLI binary and private Laravel path.
+
+```cron
+* * * * * /path/to/php /home/ACCOUNT/bagimuschool/artisan schedule:run >> /home/ACCOUNT/bagimuschool/storage/logs/cron.log 2>&1
+```
+
+The scheduled worker drains the `school-mail` database queue. It uses a shared database lock to prevent overlap, runs for up to 40 seconds before starting its final job and sets a 15-second job timeout. Verify `pcntl` and `proc_open` on the hosting PHP CLI. Keep the database queue retry window above the job timeout (90 seconds by default). For a managed persistent worker, leave cron mode disabled and point the worker at the same queue. [Laravel scheduling](https://laravel.com/framework/docs/13.x/scheduling) · [Laravel queues](https://laravel.com/framework/docs/13.x/queues)
+
+After correcting an SMTP or recipient failure, inspect `php artisan queue:failed` and retry the affected job by ID. Staff can review saved submissions while email delivery is unavailable. Monitor and rotate the cPanel cron log as part of hosting operations.
 
 ## Source materials
 

@@ -2,7 +2,7 @@
 
 @section('content')
     <x-page-hero :page="$page" photo="classroom" lead="Children, teachers and parents all play a part in the life of the school.">
-        <a class="button" href="{{ route('gallery', absolute: false) }}">View the gallery <span aria-hidden="true">↗</span></a>
+        <a class="button" href="{{ route('gallery', absolute: false) }}">View the gallery <span class="link-arrow" aria-hidden="true"></span></a>
     </x-page-hero>
 
     <section class="wrap section split">

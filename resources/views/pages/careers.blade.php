@@ -7,18 +7,20 @@
 
     <section class="wrap section" id="vacancies">
         <h2>Current vacancies</h2>
-        @if (config('site.vacancies') === [])
+        @if ($vacancies->isEmpty())
             <div class="detail-panel measure vacancy-empty">
                 <h3>No vacancies listed</h3>
                 <p>There are no current vacancies advertised on this website.</p>
             </div>
         @else
             <div class="listing">
-                @foreach (config('site.vacancies') as $slug => $vacancy)
+                @foreach ($vacancies as $vacancy)
                     <article class="listing-item">
                         <div>
-                            <h3><a href="{{ route('careers.show', ['slug' => $slug], absolute: false) }}">{{ $vacancy['title'] }}</a></h3>
-                            <p>{{ $vacancy['description'] }}</p>
+                            <h3><a href="{{ route('careers.show', ['slug' => $vacancy->slug], absolute: false) }}">{{ $vacancy['title'] }}</a></h3>
+                            <p>{{ $vacancy->description }}</p>
+                            <p>{{ $vacancy->location }} · {{ $vacancy->employment_type }}</p>
+                            <p>Apply by {{ $vacancy->closes_at->timezone(config('workflows.timezone'))->format('j F Y, g:i a') }} EAT</p>
                         </div>
                     </article>
                 @endforeach

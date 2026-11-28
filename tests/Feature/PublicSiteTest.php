@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_main_navigation_links_to_separate_public_pages(): void
     {
         $this->withoutVite();
@@ -19,7 +22,7 @@ class PublicSiteTest extends TestCase
             ->assertDontSee('/livewire')
             ->assertDontSee('/filament');
 
-        foreach (['/about', '/learning', '/learning/early-years', '/learning/primary', '/school-life', '/gallery', '/admissions', '/admissions/apply', '/news', '/careers', '/contact', '/privacy'] as $path) {
+        foreach (['/about', '/learning', '/learning/early-years', '/learning/primary', '/school-life', '/gallery', '/admissions', '/news', '/careers', '/privacy'] as $path) {
             $this->get($path)->assertOk()->assertHeaderMissing('Set-Cookie');
         }
 
@@ -28,7 +31,7 @@ class PublicSiteTest extends TestCase
         $this->get('/news')->assertSee('There are no news updates available');
         $this->get('/news/unpublished')->assertNotFound();
         $this->get('/careers/unpublished/apply')->assertNotFound();
-        $this->post('/admissions/apply')->assertMethodNotAllowed();
+        $this->post('/admissions/apply')->assertSessionHasErrors(['selection', 'name']);
     }
 
     public function test_stage_and_production_indexing_use_explicit_gates_and_the_configured_canonical(): void

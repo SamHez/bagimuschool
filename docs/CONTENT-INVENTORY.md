@@ -15,8 +15,16 @@ The Phase 1 copy is based on the original WordPress home, about and contact page
 | Source in sibling `PICTURES/` | Use |
 | --- | --- |
 | `1.jpg` | Entrance crop for the general campus image. Confirm the crop remains representative of the current entrance. |
-| `12.jpg` | Local homepage hero and album. |
+| `3.jpg` | Homepage hero for local preview and approved publication. |
+| `12.jpg` and `13.jpg` | Local homepage gallery and album. |
 | `2.jpg` and `7.jpg` | Local Early Years and Primary imagery and album. |
 | `11.jpg` and `4.jpg` | Local School Life and Admissions imagery. |
 
 The school must confirm publication permission for the selected pupil photos. Optimised versions are stored outside the web root and are served in the local preview. Staging and production omit them until `SITE_PUPIL_PHOTOS_APPROVED` is enabled. The production homepage uses the entrance crop in the meantime. The crest and share card are public assets.
+
+## Before enabling online forms
+
+- Approve the guardian declaration, the privacy language shown on all three forms, the fields collected and the retention periods for submissions, notes and CVs.
+- Confirm who should access each staff workspace and who receives admissions, recruitment and enquiry notifications.
+- Supply the actual intake windows, classes and vacancy details. Confirm the approved public contact details and directions.
+- Verify the cPanel worker, private storage and real mail delivery on the chosen hosting account.

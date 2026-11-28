@@ -43,3 +43,5 @@ if (motion.matches && 'IntersectionObserver' in window) {
 
     document.querySelectorAll('[data-reveal]').forEach((element) => observer.observe(element));
 }
+
+document.querySelector('[data-form-errors]')?.focus();

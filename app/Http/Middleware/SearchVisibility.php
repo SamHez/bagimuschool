@@ -17,6 +17,10 @@ class SearchVisibility
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 
+        if ($request->is('contact', 'admissions/apply', 'careers/*/apply', 'submission/received')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
+
         return $response;
     }
 }

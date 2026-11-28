@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
+use App\Models\Vacancy;
 use App\Support\Site;
 use Illuminate\Http\Response;
 
@@ -21,22 +23,20 @@ class SeoController extends Controller
         $entries = [];
 
         if (Site::indexingEnabled()) {
-            $pages = Site::pages();
-
-            foreach ($pages as $page) {
-                if (Site::isIndexable($page)) {
+            foreach (config('site.pages') as $name => $page) {
+                if (Site::isIndexable(Site::page($name))) {
                     $entries[] = Site::url($page['path']);
                 }
             }
 
             $collections = [
-                'gallery' => $pages['gallery']['ready'] ? Site::albums() : [],
-                'news' => config('site.articles'),
-                'careers' => config('site.vacancies'),
+                'gallery' => array_keys(array_filter(Site::albums(), fn (array $album) => $album['ready'])),
+                'news' => Article::published()->pluck('slug'),
+                'careers' => Vacancy::open()->pluck('slug'),
             ];
 
-            foreach ($collections as $path => $items) {
-                foreach (array_keys($items) as $slug) {
+            foreach ($collections as $path => $slugs) {
+                foreach ($slugs as $slug) {
                     $entries[] = Site::url("/$path/$slug");
                 }
             }

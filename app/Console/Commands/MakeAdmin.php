@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\StaffRole;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -10,14 +11,21 @@ use Illuminate\Support\Str;
 
 class MakeAdmin extends Command
 {
-    protected $signature = 'bagimu:make-admin';
+    protected $signature = 'bagimu:make-admin {--role=admin : admin, admissions, recruiter, or editor}';
 
-    protected $description = 'Create a staff administrator for the Bagimu panel';
+    protected $description = 'Create an authorised staff account for the Bagimu panel';
 
     public function handle(): int
     {
         if (! $this->input->isInteractive()) {
             $this->error('Run this command in an interactive terminal.');
+
+            return self::FAILURE;
+        }
+
+        $role = (string) $this->option('role');
+        if ($role !== 'admin' && StaffRole::tryFrom($role) === null) {
+            $this->error('Choose admin, admissions, recruiter, or editor.');
 
             return self::FAILURE;
         }
@@ -49,7 +57,8 @@ class MakeAdmin extends Command
         }
 
         $user = new User(compact('name', 'email', 'password'));
-        $user->is_admin = true;
+        $user->is_admin = $role === 'admin';
+        $user->staff_role = StaffRole::tryFrom($role);
 
         try {
             $user->save();
@@ -59,7 +68,7 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        $this->info('Staff administrator created. Sign in at /admin/login.');
+        $this->info('Staff account created. Sign in at /admin/login.');
 
         return self::SUCCESS;
     }

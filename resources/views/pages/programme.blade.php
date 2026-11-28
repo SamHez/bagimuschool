@@ -2,7 +2,7 @@
 
 @section('content')
     <x-page-hero :page="$page" :photo="$name" kicker="Learning at Bagimu">
-        <a class="button" href="{{ route('admissions', absolute: false) }}">Explore admissions <span aria-hidden="true">↗</span></a>
+        <a class="button" href="{{ route('admissions', absolute: false) }}">Explore admissions <span class="link-arrow" aria-hidden="true"></span></a>
     </x-page-hero>
 
     <section class="wrap section split">

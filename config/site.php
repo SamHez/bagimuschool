@@ -5,7 +5,6 @@ return [
     'location' => 'Bbira–Nakabugo, Wakiso',
     'address' => 'Plot 4278, off Mityana Road, near Bbira Vocational Institute',
     'phone' => '+256 703 641 137',
-    'telephone_uri' => '+256703641137',
     'map' => 'https://www.google.com/maps/search/?api=1&query=Bagimu+Pre+and+Primary+School%2C+Bbira+Nakabugo',
     'indexable' => env('SITE_INDEXABLE', false),
     'pupil_photos_approved' => env('SITE_PUPIL_PHOTOS_APPROVED', false),
@@ -107,6 +106,8 @@ return [
 
     'photos' => [
         'campus' => ['alt' => 'The Bagimu school gate and crest on the entrance wall', 'height' => 571],
+        'welcome' => ['alt' => 'Bagimu pupils smiling together in the school courtyard', 'height' => 720, 'large_width' => 1920],
+        'classmates' => ['alt' => 'Bagimu classmates smiling together in blue uniforms', 'height' => 720],
         'pupils' => ['alt' => 'Bagimu pupils in pink and blue uniforms together outside', 'height' => 720],
         'early-years' => ['alt' => 'Bagimu children working together at a classroom table', 'height' => 720],
         'primary' => ['alt' => 'Bagimu pupils sitting together in the school grounds', 'height' => 720],
@@ -119,10 +120,7 @@ return [
             'title' => 'A day at Bagimu',
             'description' => 'Classroom activities and moments together on the school grounds.',
             'cover' => 'classroom',
-            'photos' => ['classroom', 'early-years', 'primary', 'pupils'],
+            'photos' => ['classroom', 'early-years', 'primary', 'pupils', 'classmates'],
         ],
     ],
-
-    'articles' => [],
-    'vacancies' => [],
 ];
