@@ -1,30 +1,31 @@
 # School content and approvals
 
-The Phase 1 copy is based on the original WordPress home, about and contact pages in `BACKUP/bagimupreandpr_490.sql`. It includes the school’s founders, mission, motto, teaching philosophy and location. The phone number shown on the site appears in both the archived website and the 2024 admissions PDF. The directions link opens a map search for the school.
+The local WordPress SQL export and school screenshots provided the original home, about, contact, admissions and pupil leadership material. The new site carries forward the school’s founding story, motto, mission, teaching philosophy, nine objectives, family participation, leadership topic and location. The replacement public phone and email came directly from the project brief. The admissions page identifies legacy class names as historical and uses staff-managed availability for current intakes.
 
-| Content | Confirmation still needed |
+| WordPress material | Migration decision |
 | --- | --- |
-| School contact | Confirm the public phone, WhatsApp number, email address, office hours and a precise map pin. The archived pages and PDFs give differing secondary numbers and email addresses. |
-| Admissions and programmes | Confirm current classes and ages, day or boarding options, intake dates, requirements, fees and guardian consent text. The 2024 PDF is a historical source. |
-| School Life and About | Confirm current activities, facilities, pupil leadership information and any staff names, biographies and portraits for publication. |
-| School news | Review the historical article and its ranking claim before migrating it. Retain the original date and verify the legacy redirect during migration. |
-| Careers and privacy | Supply live vacancies, approved hiring requirements, and school-approved privacy information before accepting applications. Review ownership and distribution of the old staff enrolment form. |
+| Home, About, Contact and Prefects | Reviewed school copy now lives on Home, About, Contact and School Life. The prefects URL redirects to the leadership section. Individual pupils and staff are pending approval. |
+| School news | The single published school story uses its original 17 March 2021 date and slug. The summary attributes the distinction to the school’s archive. Obtain substantiation before using any ranking claim in promotion. |
+| Admissions form and 2024 PDF | The old URLs redirect to admissions. Obtain an updated, approved document before publishing fees, rules or downloadable forms. |
+| Staff enrolment form | The old page redirects to Careers. The supplied `EnrollmentForm.pdf` is a staff onboarding form requesting payroll, tax and identification information. The public pupil application uses the separate minimal guardian workflow. Confirm a current form and its approved internal distribution channel. |
+| Menu and theme placeholders | Donate, facilities, e-library, staff, board, school anthem and leadership message lacked substantive destination pages in the backup. Sample and theme-list pages stay outside the new site. |
+| Gallery and school photos | Approved editorial albums appear in the public gallery. The legacy pupil photo selection below stays gated in staging and production until approval. |
 
-## Photo inventory
+## Photos
 
 | Source in sibling `PICTURES/` | Use |
 | --- | --- |
-| `1.jpg` | Entrance crop for the general campus image. Confirm the crop remains representative of the current entrance. |
-| `3.jpg` | Homepage hero for local preview and approved publication. |
+| `1.jpg` | Campus entrance and production fallback. Confirm it still represents the school. |
+| `3.jpg` | Homepage welcome slide. |
+| `2.jpg` and `7.jpg` | Homepage and programme imagery for Early Years and Primary. |
 | `12.jpg` and `13.jpg` | Local homepage gallery and album. |
-| `2.jpg` and `7.jpg` | Local Early Years and Primary imagery and album. |
-| `11.jpg` and `4.jpg` | Local School Life and Admissions imagery. |
+| `11.jpg` and `4.jpg` | School Life and Admissions. |
 
-The school must confirm publication permission for the selected pupil photos. Optimised versions are stored outside the web root and are served in the local preview. Staging and production omit them until `SITE_PUPIL_PHOTOS_APPROVED` is enabled. The production homepage uses the entrance crop in the meantime. The crest and share card are public assets.
+Confirm publication permission for the selected pupil photos before enabling `SITE_PUPIL_PHOTOS_APPROVED`. Optimised versions are stored outside the web root. The crest and share card are public assets.
 
-## Before enabling online forms
+## Before launch
 
-- Approve the guardian declaration, the privacy language shown on all three forms, the fields collected and the retention periods for submissions, notes and CVs.
-- Confirm who should access each staff workspace and who receives admissions, recruitment and enquiry notifications.
-- Supply the actual intake windows, classes and vacancy details. Confirm the approved public contact details and directions.
-- Verify the cPanel worker, private storage and real mail delivery on the chosen hosting account.
+- Supply current intakes, dates, class ages, requirements, fees and available school services. Confirm continued use of the registration message in Filament.
+- Confirm the map pin, office hours, any WhatsApp number and official social profiles.
+- Approve privacy wording, the guardian declaration and retention periods for applications, enquiries, staff notes and CVs. Assign workspace roles and notification recipients.
+- Verify the hosting account, queue, private storage and real mail delivery using the deployment runbook.

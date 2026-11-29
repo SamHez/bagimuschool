@@ -4,13 +4,14 @@
     <x-page-hero :page="$page" lead="Check the details below before sending them to the school." />
 
     <section class="wrap section form-layout">
+        <x-admission-progress :current="2" />
         <form class="detail-panel workflow-form" method="post" action="{{ route('admissions.submit', absolute: false) }}">
             @csrf
             <input type="hidden" name="submission_token" value="{{ $token }}">
             @foreach (\Illuminate\Support\Arr::except($data, ['intent', 'submission_token']) as $key => $value)
                 <input type="hidden" name="{{ $key }}" value="{{ $value }}">
             @endforeach
-            <h2>Review your application</h2>
+            <div><h2>Review your application</h2><p>Confirm the class and guardian contact details before you send the application.</p></div>
             <dl class="review-list">
                 <dt>Intake</dt><dd>{{ $class->intake->title() }}</dd>
                 <dt>Class</dt><dd>{{ $class->name }}</dd>

@@ -30,7 +30,8 @@
         <script type="application/ld+json">{!! Site::structuredData($page, $breadcrumbs) !!}</script>
     @endisset
     <link rel="icon" href="{{ asset('images/favicon.png') }}" type="image/png">
-    <link rel="stylesheet" href="{{ asset('fonts/plus-jakarta-sans.css') }}">
+    <link rel="preload" as="font" href="{{ asset('fonts/nunito-latin-variable.woff2') }}" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('fonts/nunito.css') }}">
     <x-page-loader />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

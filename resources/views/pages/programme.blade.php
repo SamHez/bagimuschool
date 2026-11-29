@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" :photo="$name" kicker="Learning at Bagimu">
+    <x-page-hero :page="$page" :show-breadcrumbs="false" :photo="$name">
         <a class="button" href="{{ route('admissions', absolute: false) }}">Explore admissions <span class="link-arrow" aria-hidden="true"></span></a>
     </x-page-hero>
 
@@ -9,7 +9,7 @@
         @if ($name === 'early-years')
             <div class="measure">
                 <h2>Learning through play</h2>
-                <p>Children explore different materials and situations, ask questions and share what they discover. Play gives them room to use their imagination and practise new ways of expressing themselves.</p>
+                <p>Children explore different materials and situations, ask questions and share what they discover. Play gives them room to use their imagination and practise new ways of expressing themselves. Ask the admissions office about Day Care, Baby, Middle and Top classes and which entry point fits your child.</p>
             </div>
             <div class="detail-panel">
                 <h3>What we encourage</h3>

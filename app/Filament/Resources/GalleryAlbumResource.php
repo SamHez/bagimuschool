@@ -18,6 +18,8 @@ use Filament\Tables\Table;
 
 class GalleryAlbumResource extends SchoolResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-photo';
+
     protected static ?string $model = GalleryAlbum::class;
 
     protected static ?StaffRole $role = StaffRole::Editor;

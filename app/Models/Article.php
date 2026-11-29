@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Article extends Model
 {
-    protected $fillable = ['title', 'slug', 'description', 'body', 'state', 'published_at'];
+    protected $fillable = ['title', 'slug', 'description', 'body', 'state', 'published_at', 'event_at'];
 
     protected function casts(): array
     {
-        return ['published_at' => 'immutable_datetime'];
+        return ['published_at' => 'immutable_datetime', 'event_at' => 'immutable_datetime'];
     }
 
     #[Scope]

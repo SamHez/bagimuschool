@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" photo="early-years" lead="Children learn through play, exploration and growing independence at every stage of school." />
+    <x-page-hero :page="$page" :show-breadcrumbs="false" photo="early-years" lead="Children learn through play, exploration and growing independence at every stage of school." />
 
     <section class="wrap section">
         <div class="section-heading" data-reveal>

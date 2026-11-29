@@ -31,10 +31,10 @@ class MakeAdmin extends Command
         }
 
         $name = trim((string) $this->ask('Staff name'));
-        $email = Str::lower(trim((string) $this->ask('Email address')));
-        $identity = Validator::make(compact('name', 'email'), [
+        $username = Str::lower(trim((string) $this->ask('Username')));
+        $identity = Validator::make(compact('name', 'username'), [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'username' => ['required', 'ascii', 'alpha_dash', 'max:64', 'unique:users,username'],
         ]);
 
         if ($identity->fails()) {
@@ -43,9 +43,9 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('Password (at least 12 characters)');
-        if (! is_string($password) || Str::length($password) < 12 || strlen($password) > 72) {
-            $this->error('Choose a password with at least 12 characters and at most 72 bytes.');
+        $password = $this->secret('Password');
+        if (! is_string($password) || trim($password) === '') {
+            $this->error('Enter a password.');
 
             return self::FAILURE;
         }
@@ -56,14 +56,14 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        $user = new User(compact('name', 'email', 'password'));
+        $user = new User(compact('name', 'username', 'password'));
         $user->is_admin = $role === 'admin';
         $user->staff_role = StaffRole::tryFrom($role);
 
         try {
             $user->save();
         } catch (UniqueConstraintViolationException) {
-            $this->error('An account with this email already exists.');
+            $this->error('An account with this username already exists.');
 
             return self::FAILURE;
         }

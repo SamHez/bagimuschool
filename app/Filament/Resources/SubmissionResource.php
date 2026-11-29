@@ -23,6 +23,18 @@ abstract class SubmissionResource extends SchoolResource
 
     protected static ?string $recordTitleAttribute = 'reference';
 
+    public static function canGloballySearch(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return static::$kind === SubmissionKind::Admission
+            ? ['reference', 'name', 'pupil_name']
+            : ['reference', 'name'];
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()->where('kind', static::$kind->value);

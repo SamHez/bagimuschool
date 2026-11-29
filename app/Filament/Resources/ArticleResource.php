@@ -15,6 +15,8 @@ use Filament\Tables\Table;
 
 class ArticleResource extends SchoolResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-newspaper';
+
     protected static ?string $model = Article::class;
 
     protected static ?StaffRole $role = StaffRole::Editor;
@@ -32,6 +34,7 @@ class ArticleResource extends SchoolResource
             Textarea::make('body')->required()->maxLength(25000)->rows(12)->columnSpanFull(),
             static::stage(self::STATES)->live(),
             static::schoolDate('published_at', 'Publication date')->requiredIf('state', 'published'),
+            static::schoolDate('event_at', 'Event date')->helperText('Leave blank for a news story.'),
         ]);
     }
 

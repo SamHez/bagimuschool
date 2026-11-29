@@ -14,6 +14,8 @@ use Filament\Tables\Table;
 
 class IntakeResource extends SchoolResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
+
     protected static ?string $model = Intake::class;
 
     protected static ?StaffRole $role = StaffRole::Admissions;

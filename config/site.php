@@ -4,7 +4,9 @@ return [
     'name' => 'Bagimu Pre and Primary School',
     'location' => 'Bbira–Nakabugo, Wakiso',
     'address' => 'Plot 4278, off Mityana Road, near Bbira Vocational Institute',
-    'phone' => '+256 703 641 137',
+    'phone' => '+256 775 369 724',
+    'email' => 'info@bagimupreandprimaryschool.co.ug',
+    'socials' => ['Facebook' => null, 'Instagram' => null, 'YouTube' => null],
     'map' => 'https://www.google.com/maps/search/?api=1&query=Bagimu+Pre+and+Primary+School%2C+Bbira+Nakabugo',
     'indexable' => env('SITE_INDEXABLE', false),
     'pupil_photos_approved' => env('SITE_PUPIL_PHOTOS_APPROVED', false),
@@ -12,9 +14,10 @@ return [
     'navigation' => [
         'home' => 'Home',
         'about' => 'About',
-        'learning' => 'Learning',
+        'learning' => 'Academics',
         'school-life' => 'School Life',
         'admissions' => 'Admissions',
+        'news' => 'News and Events',
         'contact' => 'Contact',
     ],
 
@@ -34,7 +37,7 @@ return [
         ],
         'learning' => [
             'path' => '/learning',
-            'title' => 'Learning at Bagimu',
+            'title' => 'Academics at Bagimu',
             'description' => 'Explore early years and primary learning at Bagimu, from play and discovery to growing confidence and independence.',
             'ready' => true,
         ],
@@ -55,18 +58,12 @@ return [
         'school-life' => [
             'path' => '/school-life',
             'title' => 'School Life',
-            'description' => 'Get to know the school community at Bagimu and the role families play in school life.',
-            'ready' => true,
-        ],
-        'gallery' => [
-            'path' => '/gallery',
-            'title' => 'School Gallery',
-            'description' => 'Explore photos from Bagimu Pre and Primary School in Bbira–Nakabugo.',
-            'parent' => 'school-life',
+            'description' => 'See the Bagimu school gallery and learn how pupils and families take part in school life.',
             'ready' => true,
         ],
         'admissions' => [
             'path' => '/admissions',
+            'header_over_hero' => false,
             'title' => 'Admissions',
             'description' => 'Find out how to ask about class availability, school requirements and a visit to Bagimu.',
             'ready' => true,
@@ -80,7 +77,7 @@ return [
         ],
         'news' => [
             'path' => '/news',
-            'title' => 'School News',
+            'title' => 'News and Events',
             'description' => 'School updates and announcements from Bagimu Pre and Primary School.',
             'ready' => false,
         ],
@@ -106,18 +103,18 @@ return [
 
     'photos' => [
         'campus' => ['alt' => 'The Bagimu school gate and crest on the entrance wall', 'height' => 571],
-        'welcome' => ['alt' => 'Bagimu pupils smiling together in the school courtyard', 'height' => 720, 'large_width' => 1920],
+        'welcome' => ['alt' => 'Bagimu pupils smiling together in the school courtyard', 'height' => 720, 'additional_widths' => [800, 1280, 1920]],
         'classmates' => ['alt' => 'Bagimu classmates smiling together in blue uniforms', 'height' => 720],
         'pupils' => ['alt' => 'Bagimu pupils in pink and blue uniforms together outside', 'height' => 720],
-        'early-years' => ['alt' => 'Bagimu children working together at a classroom table', 'height' => 720],
-        'primary' => ['alt' => 'Bagimu pupils sitting together in the school grounds', 'height' => 720],
+        'early-years' => ['alt' => 'Bagimu children working together at a classroom table', 'height' => 720, 'additional_widths' => [1280, 1920]],
+        'primary' => ['alt' => 'Bagimu pupils sitting together in the school grounds', 'height' => 720, 'additional_widths' => [1280, 1920]],
         'classroom' => ['alt' => 'Pupils and staff gathered in a Bagimu classroom', 'height' => 720],
         'admissions' => ['alt' => 'A Bagimu classroom with colourful chairs and wall displays', 'height' => 720],
     ],
 
     'albums' => [
         'a-day-at-bagimu' => [
-            'title' => 'A day at Bagimu',
+            'title' => 'Explore Bagimu school life',
             'description' => 'Classroom activities and moments together on the school grounds.',
             'cover' => 'classroom',
             'photos' => ['classroom', 'early-years', 'primary', 'pupils', 'classmates'],

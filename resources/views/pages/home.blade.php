@@ -6,31 +6,21 @@
         $album = $featuredAlbum === null ? null : $albums[$featuredAlbum];
     @endphp
 
-    <section class="home-hero" aria-labelledby="hero-title">
-        <x-school-photo photo="welcome" class="home-hero-image" sizes="100vw" :priority="true" />
-        <div class="wrap home-hero-inner">
-            <div class="hero-copy">
-                <p class="kicker">Early years and primary school · Wakiso</p>
-                <h1 id="hero-title">A joyful place <span>to grow.</span></h1>
-                <p class="lead">Children learn through play, build confidence and discover what they can do in a caring school community.</p>
-                <div class="actions">
-                    <a class="button hero-action" href="{{ route('admissions', absolute: false) }}">Explore admissions <span class="link-arrow" aria-hidden="true"></span></a>
-                    <a class="button hero-secondary" href="{{ route('contact', ['visit' => 1], absolute: false) }}#enquiry">Plan a visit</a>
-                </div>
-            </div>
-        </div>
-    </section>
+    <x-home-hero />
 
     <nav class="wrap home-pathways" aria-label="Explore Bagimu">
         <a href="{{ route('early-years', absolute: false) }}">
+            <span class="pathway-icon"><x-heroicon-o-sparkles aria-hidden="true" /></span>
             <span><strong>Early Years</strong><small>Play, explore and make friends</small></span>
             <span class="round-arrow" aria-hidden="true"><span class="link-arrow"></span></span>
         </a>
         <a href="{{ route('primary', absolute: false) }}">
+            <span class="pathway-icon"><x-heroicon-o-academic-cap aria-hidden="true" /></span>
             <span><strong>Primary</strong><small>Build confidence and independence</small></span>
             <span class="round-arrow" aria-hidden="true"><span class="link-arrow"></span></span>
         </a>
         <a href="{{ route('school-life', absolute: false) }}">
+            <span class="pathway-icon"><x-heroicon-o-user-group aria-hidden="true" /></span>
             <span><strong>School Life</strong><small>See how pupils and families take part</small></span>
             <span class="round-arrow" aria-hidden="true"><span class="link-arrow"></span></span>
         </a>
@@ -46,31 +36,29 @@
         </div>
         <div class="home-intro-copy" data-reveal>
             <p class="kicker">About Bagimu</p>
-            <h2 id="intro-title">A school built with <span>its community.</span></h2>
-            <p class="lead">Mr and Mrs James Kabengwa founded Bagimu in Bbira–Nakabugo to meet a need expressed by local families. Today, teachers and parents work together to help children grow in confidence and independence.</p>
+            <h2 id="intro-title">Growing together <span>at Bagimu.</span></h2>
+            <div class="home-intro-text">
+                <p>At Bagimu our chore aim has always been to improve the lives of pupils and their parents through a concerted effort of cooperation with our teachers and the community at large. Our wider mission is to create a warm, loving, secure environment that encourages creativity, curiosity, self-confidence and independence among our pupils so they may become role models of leadership, peace and economic excellence.</p>
+                <p>Our commitment to supporting pupils, their families and the wider community was the foundation block when the dream of setting up Bagimu was realized. Bagimu is run the Christian Motto of “With God I can”. Bagimu was Co-founded by Mr and Mrs James Kabengwa after gauging the community needs, with hopes of transforming learners into better citizens of a country with high rates of illiteracy.</p>
+            </div>
             <a class="text-link" href="{{ route('about', absolute: false) }}">Read our story <span class="link-arrow" aria-hidden="true"></span></a>
         </div>
     </section>
 
-    <section class="home-mission" aria-labelledby="mission-title">
-        <div class="wrap home-mission-inner">
-            <div data-reveal>
-                <p class="kicker">Our mission</p>
-                <h2 id="mission-title">A place to ask questions and try new things.</h2>
-            </div>
-            <p data-reveal>We aim to give children a warm, secure place to explore, be creative and take on more responsibility as they grow.</p>
-        </div>
-    </section>
+    <x-school-approach />
+    <x-school-objectives />
 
-    <section class="wrap section home-learning" aria-labelledby="learning-title">
-        <div class="section-heading" data-reveal>
-            <div>
-                <p class="kicker">Learning at Bagimu</p>
-                <h2 id="learning-title">From first steps to primary school.</h2>
+    <section class="home-learning" aria-labelledby="learning-title">
+        <div class="wrap section">
+            <div class="section-heading" data-reveal>
+                <div>
+                    <p class="kicker">Learning at Bagimu</p>
+                    <h2 id="learning-title">From play to primary.</h2>
+                </div>
+                <a class="text-link" href="{{ route('learning', absolute: false) }}">Explore academics <span class="link-arrow" aria-hidden="true"></span></a>
             </div>
-            <a class="text-link" href="{{ route('learning', absolute: false) }}">Explore learning <span class="link-arrow" aria-hidden="true"></span></a>
+            <x-programme-cards />
         </div>
-        <x-programme-cards />
     </section>
 
     @if ($album)
@@ -79,35 +67,43 @@
                 <div class="section-heading" data-reveal>
                     <div>
                         <p class="kicker">School gallery</p>
-                        <h2 id="life-title">A day at Bagimu.</h2>
+                        <h2 id="life-title">Explore Bagimu school life.</h2>
                     </div>
-                    <a class="text-link" href="{{ route('gallery', absolute: false) }}">View the gallery <span class="link-arrow" aria-hidden="true"></span></a>
+                    <a class="text-link" href="{{ route('school-life', absolute: false).'#gallery' }}">View the gallery <span class="link-arrow" aria-hidden="true"></span></a>
                 </div>
-                <div class="home-mosaic" data-reveal>
-                    @if (isset($album['media']))
-                        @foreach (array_slice($album['media'], 0, 3) as $index => $image)
-                            <img src="{{ route('gallery.image', ['slug' => $featuredAlbum, 'index' => $index], absolute: false) }}"
-                                alt="{{ $image['alt'] }}" loading="lazy" decoding="async">
-                        @endforeach
-                    @else
-                        @foreach (['pupils', 'admissions', 'classmates'] as $photo)
-                            <x-school-photo :photo="$photo" sizes="(max-width: 620px) 90vw, 50vw" />
-                        @endforeach
-                    @endif
+                <div class="gallery-slider" data-gallery-marquee>
+                    <div class="gallery-track slide-track" data-gallery-group id="home-gallery-photos" tabindex="0" aria-label="School photographs">
+                        @if (isset($album['media']))
+                            @foreach (array_slice($album['media'], 0, 8) as $index => $image)
+                                <x-gallery-link :source="route('gallery.image', ['slug' => $featuredAlbum, 'index' => $index], absolute: false)" :alt="$image['alt']" />
+                            @endforeach
+                        @else
+                            @foreach ($album['photos'] as $photo)
+                                <x-gallery-link :photo="$photo" sizes="(max-width: 720px) 75vw, 33vw" />
+                            @endforeach
+                        @endif
+                    </div>
+                    <div class="slider-buttons gallery-controls" data-marquee-controls hidden>
+                        <button type="button" data-marquee-step="-1" aria-controls="home-gallery-photos" aria-label="Previous photos"><span class="link-arrow arrow-prev" aria-hidden="true"></span></button>
+                        <button type="button" data-marquee-step="1" aria-controls="home-gallery-photos" aria-label="Next photos"><span class="link-arrow" aria-hidden="true"></span></button>
+                    </div>
                 </div>
             </div>
         </section>
+        <x-gallery-lightbox />
     @endif
 
-    @if ($articles->isNotEmpty())
-        <section class="wrap section" aria-labelledby="home-news-title">
-            <div class="section-heading">
-                <h2 id="home-news-title">Latest school news</h2>
-                <a class="text-link" href="{{ route('news', absolute: false) }}">All news <span class="link-arrow" aria-hidden="true"></span></a>
-            </div>
+    <section class="wrap section" aria-labelledby="home-news-title">
+        <div class="section-heading">
+            <h2 id="home-news-title">News and Events</h2>
+            <a class="text-link" href="{{ route('news', absolute: false) }}">All updates <span class="link-arrow" aria-hidden="true"></span></a>
+        </div>
+        @if ($articles->isNotEmpty())
             <x-news-list :articles="$articles" />
-        </section>
-    @endif
+        @else
+            <p class="lead">School announcements and upcoming dates will appear here.</p>
+        @endif
+    </section>
 
     <x-visit-band />
 @endsection

@@ -22,13 +22,14 @@ class PublicSiteTest extends TestCase
             ->assertDontSee('/livewire')
             ->assertDontSee('/filament');
 
-        foreach (['/about', '/learning', '/learning/early-years', '/learning/primary', '/school-life', '/gallery', '/admissions', '/news', '/careers', '/privacy'] as $path) {
+        foreach (['/about', '/learning', '/learning/early-years', '/learning/primary', '/school-life', '/admissions', '/news', '/careers', '/privacy'] as $path) {
             $this->get($path)->assertOk()->assertHeaderMissing('Set-Cookie');
         }
 
+        $this->get('/gallery')->assertMovedPermanently()->assertRedirect('/school-life#gallery');
         $this->get('/admissions/apply')->assertSee('Online applications are currently unavailable');
         $this->get('/careers')->assertSee('No vacancies listed');
-        $this->get('/news')->assertSee('There are no news updates available');
+        $this->get('/news')->assertSee('Bagimu featured in a Wakiso school survey');
         $this->get('/news/unpublished')->assertNotFound();
         $this->get('/careers/unpublished/apply')->assertNotFound();
         $this->post('/admissions/apply')->assertSessionHasErrors(['selection', 'name']);
@@ -58,7 +59,7 @@ class PublicSiteTest extends TestCase
             ->assertDontSee('/admissions/apply')
             ->assertDontSee('/gallery')
             ->assertDontSee('/careers')
-            ->assertDontSee('/news');
+            ->assertSee('/news/'.config('school-content.legacy_news_slug'));
 
         $this->get('/privacy')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/missing')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -75,7 +76,8 @@ class PublicSiteTest extends TestCase
 
         $this->app->detectEnvironment(fn () => 'local');
 
-        $this->get('/gallery/a-day-at-bagimu')->assertOk()->assertSee('A day at Bagimu');
+        $this->get('/gallery/a-day-at-bagimu')->assertMovedPermanently()->assertRedirect('/school-life#album-a-day-at-bagimu');
+        $this->get('/school-life')->assertOk()->assertSee('Explore Bagimu school life')->assertSee('pupils-480.webp');
         $this->get('/school-photos/pupils-480.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/school-photos/unknown-480.webp')->assertNotFound();
         $this->get('/school-photos/pupils-300.webp')->assertNotFound();

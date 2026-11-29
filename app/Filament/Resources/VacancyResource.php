@@ -15,6 +15,8 @@ use Filament\Tables\Table;
 
 class VacancyResource extends SchoolResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-briefcase';
+
     protected static ?string $model = Vacancy::class;
 
     protected static ?StaffRole $role = StaffRole::Recruiter;

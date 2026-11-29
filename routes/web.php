@@ -12,6 +12,7 @@ Route::withoutMiddleware('web')->group(function (): void {
         }
     }
 
+    Route::permanentRedirect('/gallery', '/school-life#gallery');
     Route::get('/gallery/{slug}', [WebsiteController::class, 'album'])->where('slug', '[a-z0-9-]+')->name('gallery.show');
     Route::get('/gallery/{slug}/photos/{index}', [WebsiteController::class, 'albumImage'])
         ->where(['slug' => '[a-z0-9-]+', 'index' => '[0-9]{1,3}'])->name('gallery.image');
@@ -19,9 +20,22 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/careers/{slug}', [WebsiteController::class, 'vacancy'])->where('slug', '[a-z0-9-]+')->name('careers.show');
 
     Route::get('/school-photos/{photo}-{width}.webp', [WebsiteController::class, 'photo'])
-        ->where(['photo' => '[a-z-]+', 'width' => '480|960|1920'])->name('school.photo');
+        ->where(['photo' => '[a-z-]+', 'width' => '480|800|960|1280|1920'])->name('school.photo');
     Route::get('/robots.txt', [SeoController::class, 'robots']);
     Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+
+    foreach ([
+        '/home' => '/',
+        '/about-us' => '/about',
+        '/contact-us' => '/contact',
+        '/prefects' => '/school-life#pupil-leadership',
+        '/enrollment-form' => '/admissions',
+        '/wp-content/uploads/2024/03/Admission-Form-2024.pdf' => '/admissions',
+        '/staff-enrolment-form' => '/careers',
+        '/'.config('school-content.legacy_news_slug') => '/news/'.config('school-content.legacy_news_slug'),
+    ] as $oldPath => $destination) {
+        Route::permanentRedirect($oldPath, $destination);
+    }
 });
 
 Route::get('/contact', [WebsiteController::class, 'page'])->name('contact');

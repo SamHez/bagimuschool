@@ -46,6 +46,16 @@ class Site
         return static::settings()?->phone ?: config('site.phone');
     }
 
+    public static function email(): string
+    {
+        return static::settings()?->email ?: config('site.email');
+    }
+
+    public static function registrationOpen(): bool
+    {
+        return static::settings()?->registration_open ?? true;
+    }
+
     public static function telephone(): string
     {
         return preg_replace('/[^+0-9]/', '', static::phone());
@@ -88,7 +98,6 @@ class Site
     {
         $page = config('site.pages')[$name];
         $page['ready'] = match ($name) {
-            'gallery' => collect(static::albums())->contains('ready', true),
             'news' => Article::published()->exists(),
             'careers' => Vacancy::open()->exists(),
             'privacy' => static::approvedPrivacyNotice() !== null,
@@ -131,6 +140,7 @@ class Site
                 'url' => $home,
                 'logo' => static::url('/images/bagimu-crest.png'),
                 'telephone' => static::telephone(),
+                'email' => static::email(),
                 'address' => [
                     '@type' => 'PostalAddress',
                     'streetAddress' => config('site.address'),
@@ -156,6 +166,10 @@ class Site
                 'isPartOf' => ['@id' => $home.'#website'],
             ],
         ];
+
+        if (isset($page['structured_data']) && static::isIndexable($page)) {
+            $schema[] = $page['structured_data'];
+        }
 
         if ($breadcrumbs !== []) {
             $schema[] = [

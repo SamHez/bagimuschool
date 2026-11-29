@@ -30,7 +30,6 @@ class SeoController extends Controller
             }
 
             $collections = [
-                'gallery' => array_keys(array_filter(Site::albums(), fn (array $album) => $album['ready'])),
                 'news' => Article::published()->pluck('slug'),
                 'careers' => Vacancy::open()->pluck('slug'),
             ];

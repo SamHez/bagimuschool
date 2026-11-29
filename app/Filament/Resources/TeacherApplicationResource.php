@@ -9,13 +9,15 @@ use App\Filament\Resources\Pages\ReviewTeacherApplication;
 
 class TeacherApplicationResource extends SubmissionResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-identification';
+
     protected static ?StaffRole $role = StaffRole::Recruiter;
 
     protected static SubmissionKind $kind = SubmissionKind::Recruitment;
 
     protected static string|\UnitEnum|null $navigationGroup = 'Recruitment';
 
-    protected static ?string $navigationLabel = 'Teacher applications';
+    protected static ?string $navigationLabel = 'Teacher Applications';
 
     public static function getPages(): array
     {

@@ -36,6 +36,8 @@ class SchoolWorkflowsTest extends TestCase
     {
         $class = $this->intakeClass();
         $path = '/admissions/apply';
+        $this->get('/admissions')->assertSee('/admissions/apply?class='.$class->id);
+        $this->get($path.'?class='.$class->id)->assertSee('value="'.$class->id.'" selected', false);
         $token = $this->formToken($path);
         $data = [
             ...self::DETAILS, 'selection' => $class->id, 'pupil_name' => 'Synthetic Pupil',

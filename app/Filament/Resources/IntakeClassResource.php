@@ -21,6 +21,8 @@ use Illuminate\Validation\Rules\Unique;
 
 class IntakeClassResource extends SchoolResource
 {
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-academic-cap';
+
     protected static ?string $model = IntakeClass::class;
 
     protected static ?StaffRole $role = StaffRole::Admissions;

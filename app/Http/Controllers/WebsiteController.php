@@ -8,6 +8,7 @@ use App\Models\GalleryAlbum;
 use App\Models\Vacancy;
 use App\Support\PublicForms;
 use App\Support\Site;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +27,7 @@ class WebsiteController extends Controller
         };
         $data = match ($name) {
             'home', 'news' => ['articles' => Article::published()->latest('published_at')
-                ->when($name === 'home', fn ($query) => $query->limit(3))->get(['title', 'slug', 'description', 'published_at'])],
+                ->when($name === 'home', fn ($query) => $query->limit(3))->get(['title', 'slug', 'description', 'published_at', 'event_at'])],
             'admissions' => ['intakes' => Site::openIntakes(), 'canApply' => PublicForms::notice(Site::settings()) !== null],
             'careers' => ['vacancies' => Vacancy::open()->orderBy('closes_at')->get()],
             'contact' => $this->contactForm($request),
@@ -36,15 +37,11 @@ class WebsiteController extends Controller
         return $this->render($view, $page, ['name' => $name, ...$data]);
     }
 
-    public function album(string $slug): Response
+    public function album(string $slug): RedirectResponse
     {
-        $album = Site::albums()[$slug] ?? abort(404);
+        abort_unless(isset(Site::albums()[$slug]), 404);
 
-        return $this->render('album', [
-            ...$album,
-            'path' => '/gallery/'.$slug,
-            'parent' => 'gallery',
-        ], compact('slug'));
+        return redirect(route('school-life', absolute: false).'#album-'.$slug, 301);
     }
 
     public function albumImage(string $slug, int $index): BinaryFileResponse
@@ -85,16 +82,37 @@ class WebsiteController extends Controller
     public function vacancy(string $slug): Response
     {
         $vacancy = Vacancy::open()->whereSlug($slug)->firstOrFail();
+        $canApply = PublicForms::notice(Site::settings()) !== null;
 
         return $this->render('vacancy', [
             ...$vacancy->only('title', 'description'),
             'path' => '/careers/'.$slug,
             'parent' => 'careers',
             'ready' => true,
-        ], [
-            'vacancy' => $vacancy,
-            'canApply' => PublicForms::notice(Site::settings()) !== null,
-        ]);
+            'structured_data' => $canApply ? [
+                '@type' => 'JobPosting',
+                'title' => $vacancy->title,
+                'description' => '<p>'.e($vacancy->description).'</p><p>'.nl2br(e($vacancy->duties))
+                    .'</p><p>'.nl2br(e($vacancy->requirements)).'</p>',
+                'datePosted' => $vacancy->opens_at->toAtomString(),
+                'validThrough' => $vacancy->closes_at->toAtomString(),
+                'hiringOrganization' => [
+                    '@type' => 'Organization',
+                    '@id' => Site::url('/').'#school',
+                    'name' => config('site.name'),
+                    'sameAs' => Site::url('/'),
+                    'logo' => Site::url('/images/bagimu-crest.png'),
+                ],
+                'jobLocation' => [
+                    '@type' => 'Place',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'addressLocality' => $vacancy->location,
+                        'addressCountry' => 'UG',
+                    ],
+                ],
+            ] : null,
+        ], compact('vacancy', 'canApply'));
     }
 
     private function contactForm(Request $request): array
@@ -112,7 +130,7 @@ class WebsiteController extends Controller
         $photos = config('site.photos');
         abort_unless(Site::canShowPupilPhotos() && isset($photos[$photo]) && $photo !== 'campus', 404);
 
-        abort_unless($width !== '1920' || ($photos[$photo]['large_width'] ?? null) === 1920, 404);
+        abort_unless(in_array((int) $width, [480, 960, ...($photos[$photo]['additional_widths'] ?? [])], true), 404);
 
         return response()->file(resource_path("school-photos/$photo-$width.webp"), [
             'Content-Type' => 'image/webp',

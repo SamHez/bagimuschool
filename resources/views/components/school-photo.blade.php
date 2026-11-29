@@ -8,7 +8,8 @@
 @php
     $photo = \App\Support\Site::canShowPupilPhotos() ? $photo : 'campus';
     $image = config("site.photos.$photo");
-    $widths = [480, 960, ...array_filter([$image['large_width'] ?? null])];
+    $widths = [480, 960, ...($image['additional_widths'] ?? [])];
+    sort($widths);
     $source = fn (int $width) => $photo === 'campus'
         ? asset("images/campus-$width.webp")
         : route('school.photo', ['photo' => $photo, 'width' => $width], absolute: false);

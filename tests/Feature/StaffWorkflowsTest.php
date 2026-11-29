@@ -48,17 +48,20 @@ class StaffWorkflowsTest extends TestCase
         $this->get('/admin/intake-classes')->assertOk();
         $this->get('/admin/vacancies')->assertForbidden();
         $this->get('/admin/site-settings')->assertForbidden();
+        $this->get('/admin/analytics')->assertOk()->assertSee('Monthly totals');
 
         $this->actingAs($recruiter)->get('/admin/vacancies')->assertOk();
         $this->get('/admin/teacher-applications/'.$teacher->id)->assertOk()->assertSee($teacher->reference);
         $this->get('/admin/admissions')->assertForbidden();
         $this->get('/admin/enquiries')->assertForbidden();
+        $this->get('/admin/analytics')->assertForbidden();
 
         $this->actingAs($editor)->get('/admin/articles')->assertOk();
         $this->get('/admin/gallery-albums')->assertOk();
         $this->get('/admin/teacher-applications')->assertForbidden();
 
-        $this->actingAs($admin)->get('/admin/site-settings')->assertOk();
+        $this->actingAs($admin)->get('/admin/site-settings')->assertOk()->assertSee('Save Settings');
+        $this->get('/admin')->assertOk()->assertSee('Quick Add')->assertSee('Log Out')->assertSee('type="search"', false);
         $this->get('/admin/admissions/'.$admission->id)->assertOk();
         $this->get('/admin/teacher-applications/'.$teacher->id)->assertOk();
     }
@@ -128,9 +131,10 @@ class StaffWorkflowsTest extends TestCase
         $news->update(['published_at' => now()->subDay()]);
         $album->update(['photos_approved' => true]);
         $this->get('/news/synthetic-news')->assertOk()->assertSee('<strong>Escaped article</strong>');
-        $this->get('/gallery/synthetic-album')->assertOk()->assertSee('Synthetic image');
+        $this->get('/gallery/synthetic-album')->assertMovedPermanently()->assertRedirect('/school-life#album-synthetic-album');
+        $this->get('/school-life')->assertOk()->assertSee('Synthetic image');
         $this->get('/gallery/synthetic-album/photos/0')->assertOk()->assertHeader('Content-Type', 'image/png');
-        $this->get('/sitemap.xml')->assertSee('/news/synthetic-news')->assertSee('/gallery/synthetic-album');
+        $this->get('/sitemap.xml')->assertSee('/news/synthetic-news')->assertSee('/school-life')->assertDontSee('/gallery/synthetic-album');
 
         $album->update(['state' => 'draft']);
         $this->get('/gallery/synthetic-album/photos/0')->assertNotFound();
@@ -140,15 +144,15 @@ class StaffWorkflowsTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $settings = SiteSetting::findOrFail(1);
-        $edit = TestAction::make('edit')->table($settings);
+        Livewire::test(ManageSiteSettings::class)
+            ->fillForm(['forms_enabled' => true, 'privacy_notice' => ''])
+            ->call('save')
+            ->assertHasFormErrors(['privacy_notice']);
 
         Livewire::test(ManageSiteSettings::class)
-            ->callAction($edit, ['forms_enabled' => true, 'privacy_notice' => ''])
-            ->assertHasActionErrors(['privacy_notice']);
-
-        Livewire::test(ManageSiteSettings::class)
-            ->callAction($edit, ['forms_enabled' => true, 'privacy_notice' => 'Synthetic school-approved wording.'])
-            ->assertHasNoActionErrors();
+            ->fillForm(['forms_enabled' => true, 'privacy_notice' => 'Synthetic school-approved wording.'])
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $this->assertTrue($settings->fresh()->forms_enabled);
         $this->assertSame('Synthetic school-approved wording.', $settings->fresh()->privacy_notice);

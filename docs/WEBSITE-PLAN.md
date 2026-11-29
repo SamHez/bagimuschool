@@ -4,7 +4,7 @@
 
 Help a parent decide whether Bagimu is right for their child, find the next intake, and submit an application from a phone. Give teaching candidates a clear path from a live vacancy to a completed application. Give school staff one place to manage intakes, vacancies, incoming applications, photos and news.
 
-The site has separately routed pages. The primary navigation is **Home · About · Learning · School Life · Admissions · Contact**, with **Apply for admission** as the prominent action. Show an explicit Home link in the desktop and mobile navigation. The crest also links to Home. Careers appears in the utility navigation and footer and stays reachable from the mobile menu.
+The site has separately routed pages. The primary navigation is **Home · About · Academics · School Life · Admissions · News and Events · Contact**, with **Apply for admission** as the prominent action. Show an explicit Home link in the desktop and mobile navigation. The crest also links to Home. The utility bar links to Careers and Admissions. The Academics dropdown links to its overview, Early Years and Primary.
 
 ## Public site structure
 
@@ -12,11 +12,11 @@ The site has separately routed pages. The primary navigation is **Home · About 
 | --- | --- |
 | Home `/` | School introduction, one strong Bagimu photo, admissions and visit actions, learning pathways, school-life gallery, latest approved news and practical contact information. |
 | About `/about` | School story, founders, mission, Christian motto and approach to learning. Include leadership profiles when biographies and portraits are approved. |
-| Learning `/learning` | Overview linking to `/learning/early-years` and `/learning/primary`. Explain teaching approach, a typical day and the confirmed classes under each stage. Link directly to eligible intake choices. |
-| School Life `/school-life` | Approved activities, facilities and pupil leadership. Link to `/gallery` and album detail pages when albums have enough material. |
+| Academics `/learning` | Overview linking to `/learning/early-years` and `/learning/primary`. Explain teaching approach, a typical day and the confirmed classes under each stage. Link directly to eligible intake choices. |
+| School Life `/school-life` | Approved activities, facilities, pupil leadership and a gallery displayed directly on the School Life page. Legacy gallery URLs redirect to the corresponding section. |
 | Admissions `/admissions` | Current intakes, eligible classes, steps, confirmed requirements, fees or fee enquiry, FAQs and a visit enquiry. When all intakes are closed, show a contact path and clear guidance. |
 | Apply `/admissions/apply` | Guardian application, with intake and class selection, contact details, minimal pupil details, review and confirmation with a reference. |
-| News `/news`, `/news/{slug}` | School updates and announcements with original publication dates. Current term dates can live in Admissions until there is enough content for a dedicated calendar. |
+| News and Events `/news`, `/news/{slug}` | School updates and announcements with original publication dates. Current term dates can live in Admissions until there is enough content for a dedicated calendar. |
 | Careers `/careers`, `/careers/{slug}`, `/careers/{slug}/apply` | Current vacancies with role, location, qualifications, deadline and application action. Show a clear empty state and enforce deadlines when submissions are received. |
 | Contact `/contact` | Confirmed phone, WhatsApp, email, directions and a short visit/general enquiry form, with a linked map. |
 | Privacy `/privacy` | School-approved privacy information with application-specific notices at collection. Application confirmations and admin pages stay out of search. |
@@ -25,7 +25,7 @@ The site has separately routed pages. The primary navigation is **Home · About 
 
 Use the authentic crest, warm cream, deep wine, berry and gold. Give the homepage a full-bleed photograph, a floating desktop navigation bar, bold sans-serif headlines, and separate areas for the school story, learning and gallery. Keep forms, admissions instructions and vacancies visually quiet.
 
-Use Commuters Sans or Graphik when licensed webfont assets or an authorised web project are supplied. The current build self-hosts Plus Jakarta Sans with its open font licence. The public and staff styles define their font families in CSS variables. Exclude Inter from the public site and the branded Filament panel, including framework defaults.
+Use Commuters Sans or Graphik when licensed webfont assets or an authorised web project are supplied. The current build self-hosts Nunito with its open font licence. The public and staff styles define their font families in CSS variables. Exclude Inter from the public site and the branded Filament panel, including framework defaults.
 
 Green Hills is the main reference for confident photography, visible admissions and easy-to-find learning stages. Acadia informs the section rhythm and editorial hierarchy. Local concepts 1 and 3 inform the softer shapes, and concept 2 informs the institutional warmth. Build an original Bagimu layout around the school’s own crest, content and photos.
 

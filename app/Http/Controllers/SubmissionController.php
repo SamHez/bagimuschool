@@ -36,6 +36,7 @@ class SubmissionController extends Controller
         return $this->render('admission', config('site.pages.admissions-apply'), [
             'notice' => $notice,
             'intakes' => $intakes,
+            'selectedClass' => $request->integer('class'),
             'token' => $notice === null ? null : PublicForms::issue($request, SubmissionKind::Admission, $notice),
         ]);
     }
@@ -264,6 +265,7 @@ class SubmissionController extends Controller
     {
         $request->session()->put('school_receipt', [
             'reference' => $submission->reference,
+            'kind' => $submission->kind->value,
             'expires' => now()->addMinutes(30)->timestamp,
         ]);
 
