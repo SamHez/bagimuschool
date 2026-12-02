@@ -56,6 +56,8 @@ class LaunchReadinessTest extends TestCase
         $this->app->detectEnvironment(fn () => 'production');
         $this->get($path)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
         SiteSetting::findOrFail(1)->update(['forms_enabled' => true, 'privacy_notice' => 'Synthetic privacy notice for recruitment tests.']);
+        $this->get($path)->assertOk()->assertDontSee('"@type":"JobPosting"', false);
+        config(['workflows.turnstile.site_key' => 'test-site', 'workflows.turnstile.secret_key' => 'test-secret']);
         $this->get($path)->assertOk()->assertSee('"@type":"JobPosting"', false)->assertSee('validThrough');
         $this->get('/careers')->assertDontSee('"@type":"JobPosting"', false);
         $this->get('/sitemap.xml')->assertSee($path);

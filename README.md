@@ -58,12 +58,12 @@ The existing administrator flag still grants full access. For other staff accoun
 
 ### Test the workflows locally
 
-Run `php artisan db:seed --class=PreviewSchoolSeeder` to add a sample intake and three sample vacancies to the local preview. Use synthetic applicant information and a sample CV. This seeder is restricted to the local environment.
+Run `php artisan db:seed --class=SchoolLaunchSeeder` to set up the January 2027 intake and three editable vacancies. The same command imports the school’s existing gallery into **School Website → Gallery Albums** and closes the superseded 2026 intake. Use `php artisan db:seed --class=SchoolGallerySeeder` to import just the gallery. The imported photos also require `SITE_PUPIL_PHOTOS_APPROVED=true` for production display. Manage notification recipients and open the Mail Log from **Site Settings → Mail**. Use synthetic applicant information and a sample CV for local testing.
 
 1. Sign in and create a published intake whose opening and closing times span the current time. Create an available class for it.
 2. Create a published vacancy with an active application window. Use synthetic details and a synthetic PDF when submitting a teacher application.
 3. Submit applications and a visit enquiry, then review their records, update statuses and add internal notes in Filament. Staff set dates in Kampala time. Laravel stores them in UTC.
-4. Set the three `SCHOOL_*_MAIL` recipients from `.env.example` to synthetic addresses and keep `MAIL_MAILER=log`. Process the database queue locally with `php artisan queue:work database --queue=school-mail --stop-when-empty --max-time=40 --timeout=15`.
+4. Set the three `SCHOOL_*_MAIL` recipients from `.env.example` to synthetic addresses and keep `MAIL_MAILER=log`. Process the database queue locally with `php artisan queue:work database --queue=school-mail --stop-when-empty --max-time=40 --timeout=25`.
 
 Local development forms accept synthetic data using a test notice. Staging and production require the administrator to enter approved wording under **Site settings** and enable online forms. The approval applies to all three collection paths. A submission stores the notice shown to the applicant. Repeating the same form submission returns its existing receipt.
 

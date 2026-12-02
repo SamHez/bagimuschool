@@ -1,16 +1,18 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" :show-breadcrumbs="false" photo="early-years" lead="Children learn through play, exploration and growing independence at every stage of school." />
+    <x-page-hero :page="$page" photo="outdoor-learning" lead="Children learn through play, exploration and growing independence at every stage of school." />
 
-    <section class="wrap section">
-        <div class="section-heading" data-reveal>
-            <div>
-                <h2>Explore our learning stages</h2>
-                <p class="lead">See what Bagimu’s approach looks like in the early years and primary school.</p>
+    <section class="academics-overview" aria-labelledby="programmes-title">
+        <div class="wrap section">
+            <div class="section-heading" data-reveal>
+                <div>
+                    <h2 id="programmes-title">Two stages of learning</h2>
+                    <p class="lead">From making friends and learning through play to sharing ideas and taking on more responsibility.</p>
+                </div>
             </div>
+            <x-programme-cards />
         </div>
-        <x-programme-cards />
     </section>
 
     <x-visit-band />

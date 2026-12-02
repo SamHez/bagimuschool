@@ -11,6 +11,7 @@ use App\Models\Submission;
 use App\Models\Vacancy;
 use App\Support\PublicForms;
 use App\Support\Site;
+use App\Support\Turnstile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -45,7 +46,7 @@ class SubmissionController extends Controller
     {
         $notice = $this->currentNotice();
         $data = $request->validate([
-            ...$this->contactRules(),
+            ...$this->contactRules(emailRequired: true),
             'selection' => ['required', 'integer', 'min:1'],
             'pupil_name' => ['required', 'string', 'max:120'],
             'guardian_declaration' => ['accepted'],
@@ -138,7 +139,7 @@ class SubmissionController extends Controller
     {
         $notice = $this->currentNotice();
         $data = $request->validate([
-            ...$this->contactRules(),
+            ...Arr::except($this->contactRules(), 'privacy'),
             'enquiry_type' => ['required', Rule::in(['general', 'visit'])],
             'message' => ['required', 'string', 'max:2000'],
         ]);
@@ -159,6 +160,7 @@ class SubmissionController extends Controller
             'title' => 'Submission received',
             'description' => 'Confirmation from Bagimu Pre and Primary School.',
             'path' => '/submission/received',
+            'header_over_hero' => ($receipt['kind'] ?? null) !== SubmissionKind::Admission->value,
             'ready' => false,
         ], compact('receipt'));
     }
@@ -214,6 +216,13 @@ class SubmissionController extends Controller
 
     private function store(Request $request, SubmissionKind $kind, string $key, string $notice, callable $details): RedirectResponse
     {
+        $existing = Submission::where('request_key', $key)->first();
+        if ($existing !== null) {
+            return $this->confirm($request, $existing);
+        }
+
+        Turnstile::verify($request, $kind->value);
+
         $path = null;
         try {
             $submission = DB::transaction(function () use ($request, $kind, $key, $notice, $details, &$path): Submission {
@@ -244,6 +253,8 @@ class SubmissionController extends Controller
                     'privacy_notice' => $notice,
                 ]);
                 $submission->events()->create(['to_status' => 'received']);
+
+                NotifySchool::prepare($submission, $settings);
 
                 // The database queue shares the app connection. The job becomes visible on commit.
                 Bus::dispatch(new NotifySchool($submission->id));

@@ -9,36 +9,50 @@ if (dropdown) {
     });
 }
 
-if (toggle && navigation) {
+const drawer = document.getElementById('navigation-drawer');
+if (toggle && navigation && drawer?.showModal) {
     const mobile = window.matchMedia('(max-width: 960px)');
-    const setMenu = (open) => {
-        navigation.hidden = mobile.matches && !open;
-        toggle.setAttribute('aria-expanded', String(mobile.matches && open));
-    };
+    const originalPosition = document.createComment('Primary navigation');
+    navigation.before(originalPosition);
+    document.documentElement.setAttribute('data-menu-enhanced', '');
 
     const syncMenu = () => {
-        toggle.hidden = !mobile.matches;
-        const focusWasOnToggle = document.activeElement === toggle;
-        setMenu(mobile.matches && navigation.contains(document.activeElement));
-
-        if (!mobile.matches && focusWasOnToggle) {
-            navigation.querySelector('a')?.focus();
+        if (mobile.matches) {
+            drawer.append(navigation);
+        } else {
+            if (drawer.open) drawer.close();
+            originalPosition.after(navigation);
         }
     };
 
-    toggle.addEventListener('click', () => setMenu(navigation.hidden));
+    toggle.addEventListener('click', () => {
+        drawer.showModal();
+        toggle.setAttribute('aria-expanded', 'true');
+    });
+    drawer.querySelector('.nav-drawer-close').addEventListener('click', () => drawer.close());
+    drawer.addEventListener('click', (event) => {
+        if (event.target === drawer || event.target.closest('a[href]')) drawer.close();
+    });
+    drawer.addEventListener('close', () => {
+        toggle.setAttribute('aria-expanded', 'false');
+        if (dropdown) dropdown.open = false;
+        if (mobile.matches) toggle.focus({ preventScroll: true });
+    });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
-        if (dropdown?.open) {
+        if (drawer.open) {
+            event.preventDefault();
+            drawer.close();
+        } else if (dropdown?.open) {
             dropdown.open = false;
             dropdown.querySelector('summary').focus();
-        } else if (toggle.getAttribute('aria-expanded') === 'true') {
-            setMenu(false);
-            toggle.focus();
         }
     });
 
     mobile.addEventListener('change', syncMenu);
+    window.addEventListener('pagehide', () => {
+        if (drawer.open) drawer.close();
+    });
     syncMenu();
 }
 
@@ -82,9 +96,18 @@ if (hero) {
     const pills = hero.querySelector('[data-hero-pills]');
     const picks = [...pills.querySelectorAll('[data-hero-pick]')];
     const status = hero.querySelector('[data-hero-status]');
-    const mobileHero = window.matchMedia('(max-width: 720px)');
     let index = 0;
     let lastChange = Date.now();
+
+    const prepareNextSlide = () => {
+        if (motion.matches) slides[(index + 1) % slides.length].querySelector('img').loading = 'eager';
+    };
+
+    if (document.readyState === 'complete') {
+        prepareNextSlide();
+    } else {
+        window.addEventListener('load', prepareNextSlide, { once: true });
+    }
 
     const show = (step, announce = true) => {
         slides[index].hidden = true;
@@ -93,6 +116,7 @@ if (hero) {
         slides[index].hidden = false;
         picks[index].setAttribute('aria-current', 'true');
         slides[index].querySelector('img').loading = 'eager';
+        prepareNextSlide();
         lastChange = Date.now();
         if (announce) status.textContent = `Slide ${index + 1} of ${slides.length}. ${slides[index].querySelector('.hero-heading').textContent.trim()}`;
     };
@@ -116,7 +140,7 @@ if (hero) {
     pills.hidden = false;
 
     window.setInterval(() => {
-        if (!mobileHero.matches || !motion.matches || document.hidden || hero.querySelector(':focus-visible')) return;
+        if (!motion.matches || document.hidden || hero.querySelector(':focus-visible, .hero-copy:hover')) return;
         const bounds = hero.getBoundingClientRect();
         if (bounds.bottom > 140 && bounds.top < innerHeight && Date.now() - lastChange >= 6500) show(1, false);
     }, 500);
@@ -155,6 +179,35 @@ for (const slider of document.querySelectorAll('[data-track-slider]')) {
     }
 }
 
+const gallery = document.querySelector('[data-gallery-grid]');
+const grid = gallery?.querySelector('[data-gallery-group]');
+const loadMore = gallery?.querySelector('[data-gallery-more]');
+if (grid && loadMore) {
+    const photos = [...grid.querySelectorAll('[data-gallery-image]')];
+    let rows = 3;
+    const columns = () => getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const render = () => {
+        const visible = rows * columns();
+        photos.forEach((photo, index) => { photo.hidden = index >= visible; });
+        loadMore.hidden = visible >= photos.length;
+    };
+    const revealAlbum = () => {
+        const target = photos.find((photo) => photo.id && location.hash === '#' + photo.id);
+        if (target) rows = Math.max(rows, Math.ceil((photos.indexOf(target) + 1) / columns()));
+        render();
+        target?.scrollIntoView();
+    };
+    loadMore.addEventListener('click', () => {
+        const firstNewPhoto = photos[rows * columns()];
+        rows += 1;
+        render();
+        firstNewPhoto?.focus({ preventScroll: true });
+    });
+    window.matchMedia('(max-width: 620px)').addEventListener('change', render);
+    window.addEventListener('hashchange', revealAlbum);
+    revealAlbum();
+}
+
 const lightbox = document.querySelector('[data-gallery-lightbox]');
 if (lightbox && typeof lightbox.showModal === 'function') {
     const image = lightbox.querySelector('[data-lightbox-photo]');
@@ -178,7 +231,7 @@ if (lightbox && typeof lightbox.showModal === 'function') {
         if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         const group = link.closest('[data-gallery-group]');
-        photos = [...group.querySelectorAll('[data-gallery-image]:not([data-marquee-clone])')];
+        photos = [...group.querySelectorAll('[data-gallery-image]:not([hidden]):not([data-marquee-clone])')];
         index = link.hasAttribute('data-marquee-clone') ? Number(link.dataset.marqueeClone) : photos.indexOf(link);
         opener = link;
         steps.forEach(button => { button.hidden = photos.length < 2; });

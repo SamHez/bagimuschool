@@ -38,7 +38,7 @@
         </nav>
         <address class="footer-contact">
             <strong class="footer-heading">Contact</strong>
-            <a href="{{ config('site.map') }}"><x-heroicon-o-map-pin aria-hidden="true" /><span>{{ config('site.address') }}<br>{{ config('site.location') }}</span></a>
+            <a href="{{ \App\Support\Site::mapUrl() }}"><x-heroicon-o-map-pin aria-hidden="true" /><span>{{ \App\Support\Site::address() }}<br>{{ \App\Support\Site::location() }}</span></a>
             <a href="tel:{{ \App\Support\Site::telephone() }}"><x-heroicon-o-phone aria-hidden="true" /><span>{{ \App\Support\Site::phone() }}</span></a>
             <a href="mailto:{{ \App\Support\Site::email() }}"><x-heroicon-o-envelope aria-hidden="true" /><span>{{ \App\Support\Site::email() }}</span></a>
         </address>

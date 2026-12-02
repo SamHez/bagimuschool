@@ -1,9 +1,7 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" photo="campus" lead="Speak to the school office about admissions, directions or arranging a visit.">
-        <a class="button" href="tel:{{ \App\Support\Site::telephone() }}">Call the school <span class="link-arrow" aria-hidden="true"></span></a>
-    </x-page-hero>
+    <x-page-hero :page="$page" photo="campus" lead="Speak to the school office about admissions, directions or arranging a visit." />
 
     <div class="wrap section contact-content">
         <section class="contact-methods" aria-label="School contact details">
@@ -23,7 +21,7 @@
             <div class="contact-method">
                 <span class="detail-icon"><x-heroicon-o-map-pin aria-hidden="true" /></span>
                 <h2>Location</h2>
-                <address>{{ config('site.address') }}<br>{{ config('site.location') }}, Uganda</address>
+                <address>{{ \App\Support\Site::address() }}<br>{{ \App\Support\Site::location() }}, Uganda</address>
                 <a class="contact-secondary" href="#school-map">See the map</a>
             </div>
         </section>
@@ -31,8 +29,8 @@
         <div class="contact-workspace">
             <section class="contact-map detail-panel" id="school-map" aria-labelledby="map-title">
                 <h2 id="map-title">Find Bagimu</h2>
-                <iframe title="Google Maps search for Bagimu Pre and Primary School" src="https://maps.google.com/maps?{{ http_build_query(['q' => 'Bagimu Pre and Primary School, Bbira Nakabugo, Wakiso, Uganda', 'output' => 'embed']) }}" loading="lazy" referrerpolicy="no-referrer"></iframe>
-                <a class="text-link" href="{{ config('site.map') }}">Open in Google Maps <span class="link-arrow" aria-hidden="true"></span></a>
+                <iframe title="Google Maps search for Bagimu Pre and Primary School" src="https://maps.google.com/maps?{{ http_build_query(['q' => \App\Support\Site::mapQuery(), 'output' => 'embed']) }}" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                <a class="text-link" href="{{ \App\Support\Site::mapUrl() }}">Open in Google Maps <span class="link-arrow" aria-hidden="true"></span></a>
             </section>
 
             <section id="enquiry" aria-label="Contact the school">
@@ -56,7 +54,10 @@
                             <x-workflow-field name="email" label="Email (optional)" type="email" autocomplete="email" :max="254" />
                         </div>
                         <x-workflow-field name="message" label="Message" type="textarea" :max="2000" required />
-                        <x-workflow-notice :notice="$notice" />
+                        @if ($approvedNotice !== null)
+                            <div class="privacy-notice">{!! nl2br(e($approvedNotice)) !!}</div>
+                        @endif
+                        <x-turnstile action="enquiry" />
                         <div><button type="submit" class="button">Send enquiry <span class="link-arrow" aria-hidden="true"></span></button></div>
                     </form>
                 @else

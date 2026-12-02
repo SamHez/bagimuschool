@@ -28,7 +28,7 @@
 
     <section class="wrap section home-intro" aria-labelledby="intro-title">
         <div class="home-intro-media" data-reveal>
-            <x-school-photo photo="classroom" class="home-intro-photo" sizes="(max-width: 720px) 90vw, (max-width: 1200px) 45vw, 540px" />
+            <x-school-photo photo="school-gathering" class="home-intro-photo" sizes="(max-width: 720px) 90vw, (max-width: 1200px) 45vw, 540px" />
             <div class="home-motto">
                 <span>Our school motto</span>
                 <strong>With God I can</strong>
@@ -41,7 +41,7 @@
                 <p>At Bagimu our chore aim has always been to improve the lives of pupils and their parents through a concerted effort of cooperation with our teachers and the community at large. Our wider mission is to create a warm, loving, secure environment that encourages creativity, curiosity, self-confidence and independence among our pupils so they may become role models of leadership, peace and economic excellence.</p>
                 <p>Our commitment to supporting pupils, their families and the wider community was the foundation block when the dream of setting up Bagimu was realized. Bagimu is run the Christian Motto of “With God I can”. Bagimu was Co-founded by Mr and Mrs James Kabengwa after gauging the community needs, with hopes of transforming learners into better citizens of a country with high rates of illiteracy.</p>
             </div>
-            <a class="text-link" href="{{ route('about', absolute: false) }}">Read our story <span class="link-arrow" aria-hidden="true"></span></a>
+            <a class="button" href="{{ route('about', absolute: false) }}">More about us <span class="link-arrow" aria-hidden="true"></span></a>
         </div>
     </section>
 

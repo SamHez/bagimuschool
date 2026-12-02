@@ -51,6 +51,26 @@ class Site
         return static::settings()?->email ?: config('site.email');
     }
 
+    public static function address(): string
+    {
+        return static::settings()?->address ?: config('site.address');
+    }
+
+    public static function location(): string
+    {
+        return static::settings()?->location ?: config('site.location');
+    }
+
+    public static function mapQuery(): string
+    {
+        return static::settings()?->map_query ?: config('site.name').', '.static::location().', Uganda';
+    }
+
+    public static function mapUrl(): string
+    {
+        return 'https://www.google.com/maps/search/?'.http_build_query(['api' => 1, 'query' => static::mapQuery()]);
+    }
+
     public static function registrationOpen(): bool
     {
         return static::settings()?->registration_open ?? true;
@@ -86,7 +106,15 @@ class Site
         ])->all();
 
         if (static::canShowPupilPhotos()) {
-            $albums += collect(config('site.albums'))->map(fn (array $album) => [
+            $fallbacks = collect(config('site.albums'))->except(array_keys($albums));
+            $managedSlugs = GalleryAlbum::query()->whereIn('slug', array_keys(config('site.albums')))
+                ->where('preview_only', false)->pluck('slug');
+
+            if ($managedSlugs->contains('school-life-in-pictures')) {
+                $managedSlugs->push('a-day-at-bagimu');
+            }
+
+            $albums += $fallbacks->except($managedSlugs->all())->map(fn (array $album) => [
                 ...$album, 'ready' => config('site.pupil_photos_approved'),
             ])->all();
         }
@@ -143,9 +171,8 @@ class Site
                 'email' => static::email(),
                 'address' => [
                     '@type' => 'PostalAddress',
-                    'streetAddress' => config('site.address'),
-                    'addressLocality' => 'Bbira–Nakabugo',
-                    'addressRegion' => 'Wakiso',
+                    'streetAddress' => static::address(),
+                    'addressLocality' => static::location(),
                     'addressCountry' => 'UG',
                 ],
             ],

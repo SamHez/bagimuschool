@@ -1,15 +1,18 @@
 @props(['articles'])
 
-<div class="listing">
+<div class="editorial-grid">
     @foreach ($articles as $article)
-        <article class="listing-item">
-            @if ($article->event_at)
-                <div class="news-event-date"><strong>Event</strong><time datetime="{{ $article->event_at->toAtomString() }}">{{ $article->event_at->timezone(config('workflows.timezone'))->format('j F Y, g:i a') }} EAT</time></div>
-            @else
-            <time datetime="{{ $article->published_at->toAtomString() }}">{{ $article->published_at->timezone(config('workflows.timezone'))->format('j F Y') }}</time>
-            @endif
-            <div>
-                <h3><a href="{{ route('news.show', ['slug' => $article->slug], absolute: false) }}">{{ $article->title }}</a></h3>
+        @php($url = route('news.show', ['slug' => $article->slug], absolute: false))
+        <article class="editorial-card">
+            <x-article-cover :article="$article" class="editorial-cover" sizes="(max-width: 620px) 92vw, 360px" />
+            <div class="editorial-copy">
+                @php($date = ($article->event_at ?? $article->published_at)->timezone(config('workflows.timezone')))
+                <div class="editorial-date">
+                    <x-heroicon-o-calendar-days aria-hidden="true" />
+                    @if ($article->event_at)<strong>Event</strong>@endif
+                    <time datetime="{{ $date->toAtomString() }}">{{ $date->format($article->event_at ? 'j F Y, g:i a' : 'j F Y') }}@if ($article->event_at) EAT @endif</time>
+                </div>
+                <h3><a href="{{ $url }}">{{ $article->title }} <span class="link-arrow" aria-hidden="true"></span></a></h3>
                 <p>{{ $article->description }}</p>
             </div>
         </article>

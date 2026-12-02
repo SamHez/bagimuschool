@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\StaffRole;
 use App\Enums\SubmissionKind;
 use App\Models\Article;
 use App\Models\GalleryAlbum;
+use App\Models\User;
 use App\Models\Vacancy;
 use App\Support\PublicForms;
 use App\Support\Site;
@@ -26,8 +28,9 @@ class WebsiteController extends Controller
             default => $name,
         };
         $data = match ($name) {
-            'home', 'news' => ['articles' => Article::published()->latest('published_at')
-                ->when($name === 'home', fn ($query) => $query->limit(3))->get(['title', 'slug', 'description', 'published_at', 'event_at'])],
+            'home', 'news', 'school-life' => ['articles' => Article::published()->latest('published_at')
+                ->when($name !== 'news', fn ($query) => $query->limit(3))
+                ->get(['title', 'slug', 'description', 'published_at', 'event_at', 'image', 'image_alt', 'image_approved'])],
             'admissions' => ['intakes' => Site::openIntakes(), 'canApply' => PublicForms::notice(Site::settings()) !== null],
             'careers' => ['vacancies' => Vacancy::open()->orderBy('closes_at')->get()],
             'contact' => $this->contactForm($request),
@@ -39,7 +42,12 @@ class WebsiteController extends Controller
 
     public function album(string $slug): RedirectResponse
     {
-        abort_unless(isset(Site::albums()[$slug]), 404);
+        $albums = Site::albums();
+        if ($slug === 'a-day-at-bagimu' && ! isset($albums[$slug]) && isset($albums['school-life-in-pictures']['media'])) {
+            $slug = 'school-life-in-pictures';
+        }
+
+        abort_unless(isset($albums[$slug]), 404);
 
         return redirect(route('school-life', absolute: false).'#album-'.$slug, 301);
     }
@@ -48,7 +56,30 @@ class WebsiteController extends Controller
     {
         $album = GalleryAlbum::published()->whereSlug($slug)->firstOrFail();
         $file = array_values($album->images)[$index]['file'] ?? null;
-        abort_unless(is_string($file) && preg_match('~^gallery/[a-z0-9_-]+\.(jpe?g|png|webp)$~iD', $file, $matches), 404);
+
+        return $this->editorialImage($file, 'gallery');
+    }
+
+    public function articleImage(string $slug): BinaryFileResponse
+    {
+        $article = Article::published()->whereSlug($slug)->firstOrFail();
+        abort_unless($article->hasPublicImage(), 404);
+
+        return $this->editorialImage($article->image, 'news');
+    }
+
+    public function staffGalleryImage(Request $request, GalleryAlbum $album, int $index): BinaryFileResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->hasStaffAccess(StaffRole::Editor), 403);
+        abort_if($album->preview_only, 404);
+
+        return $this->editorialImage(array_values($album->images)[$index]['file'] ?? null, 'gallery', private: true);
+    }
+
+    private function editorialImage(?string $file, string $directory, bool $private = false): BinaryFileResponse
+    {
+        abort_unless($file && preg_match('~^'.$directory.'/[a-z0-9_-]+\.(jpe?g|png|webp)$~iD', $file, $matches), 404);
 
         $disk = Storage::disk('local');
         abort_unless($disk->exists($file), 404);
@@ -59,11 +90,11 @@ class WebsiteController extends Controller
             'webp' => 'image/webp',
         };
 
-        return response()->file($disk->path($file), [
-            'Cache-Control' => 'public, no-cache',
+        return new BinaryFileResponse($disk->path($file), headers: [
+            'Cache-Control' => $private ? 'private, no-store' : 'public, no-cache',
             'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], public: ! $private);
     }
 
     public function article(string $slug): Response
@@ -121,6 +152,7 @@ class WebsiteController extends Controller
 
         return [
             'notice' => $notice,
+            'approvedNotice' => Site::approvedPrivacyNotice(),
             'token' => $notice === null ? null : PublicForms::issue($request, SubmissionKind::Enquiry, $notice),
         ];
     }

@@ -70,6 +70,7 @@ return [
         ],
         'admissions-apply' => [
             'path' => '/admissions/apply',
+            'header_over_hero' => false,
             'title' => 'Apply for admission',
             'description' => 'Find admissions guidance and contact the Bagimu school office.',
             'parent' => 'admissions',
@@ -110,9 +111,23 @@ return [
         'primary' => ['alt' => 'Bagimu pupils sitting together in the school grounds', 'height' => 720, 'additional_widths' => [1280, 1920]],
         'classroom' => ['alt' => 'Pupils and staff gathered in a Bagimu classroom', 'height' => 720],
         'admissions' => ['alt' => 'A Bagimu classroom with colourful chairs and wall displays', 'height' => 720],
+        'play-together' => ['alt' => 'Bagimu pupils in pink uniforms gathered outdoors with their classmates', 'height' => 567],
+        'school-friends' => ['alt' => 'Three Bagimu pupils smiling together in their school uniforms', 'height' => 669, 'additional_widths' => [1280, 1920]],
+        'outdoor-games' => ['alt' => 'Two Bagimu pupils playing an outdoor game while their classmates watch', 'height' => 641, 'additional_widths' => [1280, 1920]],
+        'outdoor-learning' => ['alt' => 'Bagimu pupils in blue uniforms raising their hands outdoors', 'height' => 641, 'additional_widths' => [1280, 1920]],
+        'school-gathering' => ['alt' => 'Bagimu pupils gathered in the courtyard with members of staff', 'height' => 575],
+        'outdoor-visit' => ['alt' => 'Bagimu pupils waving from a path during a school outing', 'height' => 641],
+        'graduation-group' => ['alt' => 'Bagimu pupils in graduation caps and gowns posing together', 'height' => 641],
+        'school-procession' => ['alt' => 'Bagimu pupils in pink uniforms walking together in a line', 'height' => 641],
+        'school-team' => ['alt' => 'Adults in matching striped shirts standing together at Bagimu', 'height' => 585],
     ],
 
     'albums' => [
+        'school-life-in-pictures' => [
+            'title' => 'School life in pictures',
+            'description' => 'Outdoor games, a school outing and celebrations at Bagimu.',
+            'photos' => ['school-friends', 'outdoor-games', 'outdoor-learning', 'school-gathering', 'outdoor-visit', 'graduation-group', 'school-procession', 'school-team'],
+        ],
         'a-day-at-bagimu' => [
             'title' => 'Explore Bagimu school life',
             'description' => 'Classroom activities and moments together on the school grounds.',

@@ -22,6 +22,7 @@
                 </div>
                 <x-workflow-field name="cv" label="CV (PDF, up to 5 MB)" type="file" accept="application/pdf,.pdf" required />
                 <x-workflow-notice :notice="$notice" />
+                <x-turnstile action="recruitment" />
                 <div><button type="submit" class="button">Send application <span class="link-arrow" aria-hidden="true"></span></button></div>
             </form>
         @endif

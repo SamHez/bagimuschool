@@ -149,10 +149,41 @@
 @media (max-width: 1120px) {
     .staff-logout span { display: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 1160px) {
     .staff-quick-add span, .staff-account-trigger > span, .staff-account-trigger > svg, .staff-topbar-date { display: none; }
     .fi-topbar .fi-topbar-start { margin-inline-end: .25rem; }
     .fi-topbar .fi-global-search { min-width: 0; }
     .fi-topbar .fi-topbar-end, .staff-topbar-tools { gap: .1rem; }
     .staff-tool-button, .staff-account-trigger, .staff-quick-add { padding-inline: .3rem; }
+}
+
+.staff-topbar-date small { display: block; margin-top: .08rem; font-size: .72rem; font-weight: 650; line-height: 1.15; }
+.staff-logout { border: 1px solid #f0dbe5; justify-content: center; width: 2.5rem; }
+@media (min-width: 1024px) {
+    .fi-body .fi-topbar-end { flex: 1; min-width: 0; margin-inline-start: 0; padding-inline-start: 2rem; }
+    .staff-topbar-date { margin-inline-start: auto; }
+    .fi-body .fi-topbar .fi-global-search { min-width: 0; width: min(33vw, 23rem); }
+}
+@media (max-width: 480px) {
+    .fi-body .fi-topbar { padding-inline: .5rem; }
+    .fi-body .fi-topbar :is(.fi-topbar-open-sidebar-btn, .fi-topbar-close-sidebar-btn) { margin-inline-end: .25rem !important; }
+    .fi-body .fi-topbar .staff-brand { gap: .3rem; font-size: 1.1rem; white-space: nowrap; }
+    .fi-body .fi-topbar .staff-brand img { width: 1.65rem; }
+    .fi-body .fi-topbar .staff-brand small { display: none; }
+    .staff-logout { width: 2.2rem; }
+}
+
+@media (max-width: 640px) {
+    .school-settings-tabs.fi-vertical { flex-direction: column; }
+    .school-settings-tabs.fi-vertical > .fi-tabs.fi-vertical { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; overflow: visible; padding: .45rem; border-inline-end: 0; border-bottom: 1px solid #f2e7ec; }
+    .school-settings-tabs.fi-vertical .fi-sc-tabs-tab.fi-active { margin-inline-start: 0; min-width: 0; }
+    .school-settings-tabs .fi-tabs-item { padding-inline: .65rem; font-size: .8rem; }
+}
+
+@media (max-width: 820px) {
+    .fi-body .fi-topbar { flex-wrap: wrap; min-height: 0; padding-block-start: .25rem; }
+    .fi-body .fi-topbar-end { display: contents; }
+    .fi-body .fi-topbar .fi-global-search-ctn { order: 1; flex: 0 0 100%; margin-block: .25rem .5rem; }
+    .fi-body .fi-topbar .fi-global-search { width: 100%; }
+    .fi-body .staff-topbar-tools { margin-inline-start: auto; }
 }

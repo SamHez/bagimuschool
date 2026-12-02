@@ -60,8 +60,11 @@ class StaffWorkflowsTest extends TestCase
         $this->get('/admin/gallery-albums')->assertOk();
         $this->get('/admin/teacher-applications')->assertForbidden();
 
+        $this->get('/admin/mail-log')->assertForbidden();
         $this->actingAs($admin)->get('/admin/site-settings')->assertOk()->assertSee('Save Settings');
-        $this->get('/admin')->assertOk()->assertSee('Quick Add')->assertSee('Log Out')->assertSee('type="search"', false);
+        $this->get('/admin/mail-log')->assertOk()->assertSee('Mail Log');
+        $this->get('/admin/site-settings')->assertSee('Open Mail Log');
+        $this->get('/admin')->assertOk()->assertSee('Quick Add')->assertSee('aria-label="Log out"', false)->assertSee('type="search"', false);
         $this->get('/admin/admissions/'.$admission->id)->assertOk();
         $this->get('/admin/teacher-applications/'.$teacher->id)->assertOk();
     }
@@ -112,10 +115,12 @@ class StaffWorkflowsTest extends TestCase
         config(['site.indexable' => true]);
         Storage::fake('local');
         Storage::disk('local')->put('gallery/test.png', 'synthetic fixture');
+        Storage::disk('local')->put('news/test.webp', 'synthetic fixture');
 
         $news = Article::create([
             'title' => 'Synthetic news', 'slug' => 'synthetic-news', 'description' => 'Test summary',
             'body' => '<strong>Escaped article</strong>', 'state' => 'draft', 'published_at' => now()->subDay(),
+            'image' => 'news/test.webp', 'image_alt' => 'Synthetic cover', 'image_approved' => true,
         ]);
         $album = GalleryAlbum::create([
             'title' => 'Synthetic album', 'slug' => 'synthetic-album', 'description' => 'Test album',
@@ -124,6 +129,7 @@ class StaffWorkflowsTest extends TestCase
         ]);
         $this->get('/news/synthetic-news')->assertNotFound();
         $this->get('/gallery/synthetic-album/photos/0')->assertNotFound();
+        $this->get('/news/synthetic-news/image')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('/news/synthetic-news')->assertDontSee('/gallery/synthetic-album');
 
         $news->update(['state' => 'published', 'published_at' => now()->addDay()]);
@@ -131,13 +137,44 @@ class StaffWorkflowsTest extends TestCase
         $news->update(['published_at' => now()->subDay()]);
         $album->update(['photos_approved' => true]);
         $this->get('/news/synthetic-news')->assertOk()->assertSee('<strong>Escaped article</strong>');
+        $this->get('/news/synthetic-news/image')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get('/school-life')->assertSee('Synthetic cover')->assertSee('Synthetic news');
+        $news->update(['image_approved' => false]);
+        $this->get('/news/synthetic-news/image')->assertNotFound();
+        $this->get('/news')->assertDontSee('Synthetic cover')->assertSee('Synthetic news');
         $this->get('/gallery/synthetic-album')->assertMovedPermanently()->assertRedirect('/school-life#album-synthetic-album');
         $this->get('/school-life')->assertOk()->assertSee('Synthetic image');
         $this->get('/gallery/synthetic-album/photos/0')->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->get('/sitemap.xml')->assertSee('/news/synthetic-news')->assertSee('/school-life')->assertDontSee('/gallery/synthetic-album');
 
-        $album->update(['state' => 'draft']);
+        $news->update(['preview_only' => true, 'image_approved' => true]);
+        $album->update(['preview_only' => true]);
+        $this->get('/news/synthetic-news')->assertNotFound();
+        $this->get('/news/synthetic-news/image')->assertNotFound();
         $this->get('/gallery/synthetic-album/photos/0')->assertNotFound();
+        $this->get('/sitemap.xml')->assertDontSee('/news/synthetic-news');
+        $album->update(['state' => 'draft', 'preview_only' => false]);
+        $this->get('/gallery/synthetic-album/photos/0')->assertNotFound();
+    }
+
+    public function test_admin_contact_settings_appear_on_the_public_site(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        Livewire::test(ManageSiteSettings::class)
+            ->assertFormSet(['phone' => config('site.phone'), 'email' => config('site.email'), 'address' => config('site.address')])
+            ->fillForm([
+                'phone' => '+256 700 123 456',
+                'email' => 'office@example.test',
+                'address' => 'Synthetic street address',
+                'location' => 'Synthetic district',
+                'map_query' => '0.123, 32.456',
+                'admission_recipient' => 'admissions@example.test',
+            ])->call('save')->assertHasNoFormErrors();
+
+        $this->get('/contact')->assertOk()->assertSee('office@example.test')->assertSee('Synthetic street address')
+            ->assertSee('Synthetic district')->assertSee('q=0.123%2C+32.456');
+        $this->get('/admissions')->assertOk()->assertSee('Synthetic street address')->assertSee('Synthetic district');
+        $this->assertSame('admissions@example.test', SiteSetting::findOrFail(1)->admission_recipient);
     }
 
     public function test_admin_can_approve_live_collection_in_settings(): void
@@ -173,6 +210,12 @@ class StaffWorkflowsTest extends TestCase
         $album = GalleryAlbum::sole();
         Storage::disk('local')->assertExists(array_values($album->images)[0]['file']);
         $this->get('/gallery/synthetic-activity/photos/0')->assertOk();
+
+        $album->update(['state' => 'draft']);
+        $this->get('/gallery/synthetic-activity/photos/0')->assertNotFound();
+        $staffImage = route('staff.gallery.image', ['album' => $album, 'index' => 0]);
+        $this->get($staffImage)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs(User::factory()->create(['staff_role' => StaffRole::Admissions]))->get($staffImage)->assertForbidden();
     }
 
     private function submission(SubmissionKind $kind): Submission

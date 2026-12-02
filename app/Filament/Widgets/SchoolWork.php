@@ -7,8 +7,6 @@ use App\Filament\Resources\ArticleResource;
 use App\Filament\Resources\GalleryAlbumResource;
 use App\Filament\Resources\IntakeResource;
 use App\Filament\Resources\VacancyResource;
-use App\Models\Article;
-use App\Models\GalleryAlbum;
 use App\Models\Submission;
 use App\Models\Vacancy;
 use App\Support\Site;
@@ -46,8 +44,8 @@ class SchoolWork extends StatsOverviewWidget
         }
 
         if ($stats === [] && ArticleResource::canViewAny()) {
-            $stats[] = Stat::make('News drafts', Article::where('state', 'draft')->count())->icon('heroicon-o-newspaper')->url(ArticleResource::getUrl());
-            $stats[] = Stat::make('Albums awaiting publication', GalleryAlbum::where(fn ($query) => $query
+            $stats[] = Stat::make('News drafts', ArticleResource::getEloquentQuery()->where('state', 'draft')->count())->icon('heroicon-o-newspaper')->url(ArticleResource::getUrl());
+            $stats[] = Stat::make('Albums awaiting publication', GalleryAlbumResource::getEloquentQuery()->where(fn ($query) => $query
                 ->where('state', 'draft')->orWhere('photos_approved', false))->count())->icon('heroicon-o-photo')->url(GalleryAlbumResource::getUrl());
         }
 

@@ -1,7 +1,7 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" :show-breadcrumbs="false" kicker="News and Events" />
+    <x-page-hero :page="$page" kicker="News and Events" />
 
     <div class="wrap section article-layout">
         <article class="article-body">
@@ -16,6 +16,7 @@
                     <time datetime="{{ $article->event_at->toAtomString() }}">{{ $article->event_at->timezone(config('workflows.timezone'))->format('j F Y, g:i a') }} EAT</time>
                 </div>
             @endif
+            <x-article-cover :article="$article" class="article-cover" sizes="(max-width: 760px) 90vw, 690px" />
             @foreach (preg_split('/\R\s*\R/', trim($article->body)) as $paragraph)
                 <p class="pre-line">{{ $paragraph }}</p>
             @endforeach

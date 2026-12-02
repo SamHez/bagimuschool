@@ -7,5 +7,7 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListAdmissionRecords extends ListRecords
 {
+    protected static ?string $title = 'Admissions Applications';
+
     protected static string $resource = AdmissionResource::class;
 }

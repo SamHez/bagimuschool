@@ -73,7 +73,7 @@
 
         <form method="post" action="{{ filament()->getLogoutUrl() }}">
             @csrf
-            <button type="submit" aria-label="Log out" class="staff-tool-button staff-logout"><x-heroicon-o-arrow-right-start-on-rectangle aria-hidden="true" /><span>Log Out</span></button>
+            <button type="submit" aria-label="Log out" title="Log out" class="staff-tool-button staff-logout"><x-heroicon-o-arrow-right-start-on-rectangle aria-hidden="true" /></button>
         </form>
     </div>
 @endif

@@ -4,7 +4,9 @@ namespace App\Filament\Resources;
 
 use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageVacancies;
+use App\Models\Submission;
 use App\Models\Vacancy;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -12,6 +14,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class VacancyResource extends SchoolResource
 {
@@ -41,6 +44,11 @@ class VacancyResource extends SchoolResource
         ]);
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record) && ! Submission::where('vacancy_id', $record->getKey())->exists();
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -49,7 +57,7 @@ class VacancyResource extends SchoolResource
             TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state]),
             TextColumn::make('closes_at')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
         ])->filters([SelectFilter::make('state')->options(self::STATES)])
-            ->recordActions([EditAction::make()])->defaultSort('closes_at', 'desc');
+            ->recordActions([EditAction::make(), DeleteAction::make()])->defaultSort('closes_at', 'desc');
     }
 
     public static function getPages(): array

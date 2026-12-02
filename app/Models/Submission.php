@@ -27,6 +27,11 @@ class Submission extends Model
         return $this->belongsTo(IntakeClass::class, 'intake_class_id');
     }
 
+    public function mailLog(): HasMany
+    {
+        return $this->hasMany(WorkflowMail::class);
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(SubmissionEvent::class)->orderByDesc('id');

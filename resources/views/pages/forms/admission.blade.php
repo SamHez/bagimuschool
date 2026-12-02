@@ -1,12 +1,11 @@
 @extends('layouts.site')
 
 @section('content')
-    <x-page-hero :page="$page" lead="Select a class, tell us how to contact you and review your application before submitting." />
-
     <section class="admissions-band">
         <div class="wrap section admissions-columns">
             @if ($intakes->isEmpty())
                 <div class="detail-panel">
+                    <h1 class="admissions-title">Apply for admission</h1>
                     <h2>Online applications are currently unavailable</h2>
                     <p>Contact the school office to ask about class availability and how to apply.</p>
                     <a class="button" href="{{ route('contact', absolute: false) }}">Contact Bagimu <span class="link-arrow" aria-hidden="true"></span></a>
@@ -18,6 +17,7 @@
                         @csrf
                         <input type="hidden" name="submission_token" value="{{ $token }}">
                         <div>
+                            <h1 class="admissions-title">Apply for admission</h1>
                             <h2>Pupil and guardian details</h2>
                             <p>Use a phone number where the school can reach you. The form does not ask for documents or payment.</p>
                         </div>
@@ -41,7 +41,7 @@
                         <x-workflow-field name="name" label="Parent or guardian’s full name" autocomplete="name" :max="120" required />
                         <div class="form-row">
                             <x-workflow-field name="phone" label="Phone" type="tel" autocomplete="tel" :max="30" required />
-                            <x-workflow-field name="email" label="Email (optional)" type="email" autocomplete="email" :max="254" />
+                            <x-workflow-field name="email" label="Email for your confirmation" type="email" autocomplete="email" :max="254" required />
                         </div>
                         <label class="check-field" for="guardian_declaration">
                             <input id="guardian_declaration" name="guardian_declaration" type="checkbox" value="1" required

@@ -14,12 +14,16 @@ class PublicForms
 {
     public static function notice(?SiteSetting $settings): ?string
     {
+        if (Turnstile::required() && ! Turnstile::configured()) {
+            return null;
+        }
+
         if ($settings?->forms_enabled && filled($settings->privacy_notice)) {
             return $settings->privacy_notice;
         }
 
         return app()->environment('local', 'testing')
-            ? 'For local testing only. Submit synthetic information.'
+            ? 'The school uses the information you provide to review your submission and contact you about it.'
             : null;
     }
 

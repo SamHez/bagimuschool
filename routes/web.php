@@ -16,6 +16,7 @@ Route::withoutMiddleware('web')->group(function (): void {
     Route::get('/gallery/{slug}', [WebsiteController::class, 'album'])->where('slug', '[a-z0-9-]+')->name('gallery.show');
     Route::get('/gallery/{slug}/photos/{index}', [WebsiteController::class, 'albumImage'])
         ->where(['slug' => '[a-z0-9-]+', 'index' => '[0-9]{1,3}'])->name('gallery.image');
+    Route::get('/news/{slug}/image', [WebsiteController::class, 'articleImage'])->where('slug', '[a-z0-9-]+')->name('news.image');
     Route::get('/news/{slug}', [WebsiteController::class, 'article'])->where('slug', '[a-z0-9-]+')->name('news.show');
     Route::get('/careers/{slug}', [WebsiteController::class, 'vacancy'])->where('slug', '[a-z0-9-]+')->name('careers.show');
 
@@ -51,3 +52,6 @@ Route::middleware('throttle:12,1')->group(function (): void {
 
 Route::get('/admin/submissions/{submission}/cv', [SubmissionController::class, 'cv'])
     ->whereNumber('submission')->name('staff.cv');
+
+Route::get('/admin/gallery-photos/{album}/{index}', [WebsiteController::class, 'staffGalleryImage'])
+    ->whereNumber(['album', 'index'])->name('staff.gallery.image');

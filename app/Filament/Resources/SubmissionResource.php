@@ -104,12 +104,12 @@ abstract class SubmissionResource extends SchoolResource
         $statuses = static::$kind->statuses();
         $context = match (static::$kind) {
             SubmissionKind::Admission => [
-                TextColumn::make('intake_label')->label('Intake'),
-                TextColumn::make('class_label')->label('Class'),
+                TextColumn::make('intake_label')->label('Intake')->visibleFrom('lg'),
+                TextColumn::make('class_label')->label('Class')->visibleFrom('md'),
             ],
-            SubmissionKind::Recruitment => [TextColumn::make('vacancy_title')->label('Vacancy')],
+            SubmissionKind::Recruitment => [TextColumn::make('vacancy_title')->label('Vacancy')->visibleFrom('md')],
             SubmissionKind::Enquiry => [
-                TextColumn::make('enquiry_type')->label('Type')->badge()
+                TextColumn::make('enquiry_type')->label('Type')->badge()->visibleFrom('md')
                     ->formatStateUsing(fn (string $state) => $state === 'visit' ? 'Visit' : 'General'),
             ],
         };
@@ -127,9 +127,9 @@ abstract class SubmissionResource extends SchoolResource
             TextColumn::make('name')->searchable(),
             ...$context,
             TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => $statuses[$state]),
-            TextColumn::make('created_at')->label('Received')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
+            TextColumn::make('created_at')->label('Received')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable()->visibleFrom('md'),
         ])->filters([SelectFilter::make('status')->options($statuses), ...$filters])
-            ->recordActions([ViewAction::make()])->defaultSort('created_at', 'desc');
+            ->recordActions([ViewAction::make()->iconButton()])->defaultSort('created_at', 'desc');
     }
 
     private static function contextFilter(string $field, string $label): SelectFilter

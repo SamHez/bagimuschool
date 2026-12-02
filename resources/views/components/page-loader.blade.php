@@ -8,7 +8,6 @@
 <script>
     (() => {
         const root = document.documentElement;
-        root.setAttribute('data-menu-enhanced', '');
         let fallback;
         const finish = () => {
             root.removeAttribute('data-page-loading');

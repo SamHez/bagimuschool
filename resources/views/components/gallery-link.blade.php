@@ -1,6 +1,6 @@
 @props(['photo' => null, 'source' => null, 'alt' => '', 'sizes' => '33vw'])
 
-<a class="gallery-image-link" data-gallery-image href="{{ $source ?? route('school.photo', ['photo' => $photo, 'width' => 960], absolute: false) }}">
+<a {{ $attributes->filter(fn ($value) => $value !== null) }} class="gallery-image-link" data-gallery-image href="{{ $source ?? route('school.photo', ['photo' => $photo, 'width' => 960], absolute: false) }}">
     @if ($source)
         <img class="gallery-photo" src="{{ $source }}" alt="{{ $alt }}" loading="lazy" decoding="async">
     @else

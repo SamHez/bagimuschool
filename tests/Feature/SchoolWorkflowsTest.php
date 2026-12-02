@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -34,10 +35,14 @@ class SchoolWorkflowsTest extends TestCase
 
     public function test_admission_has_review_private_receipt_and_idempotent_submission(): void
     {
+        $this->fakeTurnstile('admission');
         $class = $this->intakeClass();
         $path = '/admissions/apply';
-        $this->get('/admissions')->assertSee('/admissions/apply?class='.$class->id);
-        $this->get($path.'?class='.$class->id)->assertSee('value="'.$class->id.'" selected', false);
+        $this->get('/admissions')->assertSee('/admissions/apply?class='.$class->id)
+            ->assertSee('School requirements and rules')->assertSee('2024 admissions pack')
+            ->assertSee('For resident pupils')->assertSee('Confirm the current fees');
+        $this->get($path.'?class='.$class->id)->assertSee('value="'.$class->id.'" selected', false)
+            ->assertDontSee('class="page-top"', false)->assertSee('aria-current="step"', false);
         $token = $this->formToken($path);
         $data = [
             ...self::DETAILS, 'selection' => $class->id, 'pupil_name' => 'Synthetic Pupil',
@@ -46,20 +51,25 @@ class SchoolWorkflowsTest extends TestCase
 
         $this->post($path, [...$data, 'intent' => 'review'])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('Review your application')->assertSee('Synthetic Pupil');
+            ->assertSee('Review your application')->assertSee('Synthetic Pupil')->assertDontSee('class="page-top"', false)
+            ->assertSee('data-action="admission"', false);
+        Http::assertNothingSent();
         $this->assertDatabaseCount('submissions', 0);
 
-        $submit = [...$data, 'intent' => 'submit'];
+        $this->post($path, [...$data, 'intent' => 'submit'])->assertSessionHasErrors('cf-turnstile-response');
+        $submit = [...$data, 'intent' => 'submit', 'cf-turnstile-response' => 'test-token'];
         $this->post($path, $submit)->assertStatus(303)->assertRedirect('/submission/received');
         $saved = Submission::sole();
         $this->assertSame(SubmissionKind::Admission, $saved->kind);
         $this->assertSame('Primary 1', $saved->class_label);
-        $this->get('/submission/received')->assertOk()->assertSee($saved->reference)->assertDontSee('Synthetic Pupil')
+        $this->get('/submission/received')->assertOk()->assertSee($saved->reference)->assertDontSee('Synthetic Pupil')->assertDontSee('class="page-top"', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Cache-Control', 'no-store, private');
         $this->post($path, $submit)->assertStatus(303);
         $this->assertDatabaseCount('submissions', 1);
         $this->assertDatabaseCount('submission_events', 1);
         $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseHas('workflow_mails', ['submission_id' => $saved->id, 'purpose' => 'applicant', 'status' => 'queued']);
+        Http::assertSentCount(1);
 
         session()->flush();
         $this->withCookie(config('session.cookie'), str_repeat('x', 40));
@@ -90,6 +100,7 @@ class SchoolWorkflowsTest extends TestCase
 
     public function test_vacancies_require_a_pdf_and_only_recruitment_can_download_it(): void
     {
+        $this->fakeTurnstile('recruitment');
         Storage::fake('local');
         $vacancy = $this->vacancy();
         $path = '/careers/'.$vacancy->slug.'/apply';
@@ -101,12 +112,16 @@ class SchoolWorkflowsTest extends TestCase
             ->assertSessionHasErrors('cv');
         fclose($fakePdf);
         $this->post($path, [...$data, 'email' => '', 'cv' => $this->pdf()])->assertSessionHasErrors('email');
-        $this->post($path, [...$data, 'cv' => $this->pdf()])->assertStatus(303);
+        $this->get($path)->assertSee('data-action="recruitment"', false);
+        $this->post($path, [...$data, 'cv' => $this->pdf()])->assertSessionHasErrors('cf-turnstile-response');
+        $this->post($path, [...$data, 'cf-turnstile-response' => 'test-token', 'cv' => $this->pdf()])->assertStatus(303);
         $submission = Submission::sole();
         Storage::disk('local')->assertExists($submission->cv_path);
         $this->post($path, $data)->assertStatus(303); // The original upload is reused.
         $this->assertCount(1, Storage::disk('local')->allFiles('teacher-cvs'));
         $this->assertDatabaseCount('jobs', 1);
+        $this->assertDatabaseHas('workflow_mails', ['submission_id' => $submission->id, 'purpose' => 'applicant', 'status' => 'queued']);
+        Http::assertSentCount(1);
 
         $download = route('staff.cv', $submission);
         $this->get($download)->assertForbidden();
@@ -147,12 +162,29 @@ class SchoolWorkflowsTest extends TestCase
         $this->app->detectEnvironment(fn () => 'production');
         $this->get($path)->assertDontSee('Send an enquiry');
         $this->post($path, $data)->assertStatus(419);
+        unset($data['privacy']);
         $data['_token'] = session()->token();
         $this->post($path, $data)->assertForbidden();
 
         SiteSetting::findOrFail(1)->update(['forms_enabled' => true, 'privacy_notice' => 'Synthetic approved notice for testing.']);
+        $this->post($path, $data)->assertForbidden();
+        config(['workflows.turnstile.site_key' => 'test-site', 'workflows.turnstile.secret_key' => 'test-secret',
+            'workflows.turnstile.hostname' => 'bagimu.example.test']);
         $this->post($path, $data)->assertSessionHasErrors('submission_token');
         $data['submission_token'] = $this->formToken($path);
+        $this->get($path)->assertSee('data-action="enquiry"', false)
+            ->assertSee('Synthetic approved notice for testing.')->assertDontSee('name="privacy"', false);
+        $url = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+        Http::preventStrayRequests();
+        Http::fake([$url => Http::sequence()
+            ->push(['success' => true, 'action' => 'recruitment', 'hostname' => 'bagimu.example.test'])
+            ->push(['success' => true, 'action' => 'enquiry', 'hostname' => 'wrong.example.test'])
+            ->push(['success' => true, 'action' => 'enquiry', 'hostname' => 'bagimu.example.test'])]);
+        $this->post($path, $data)->assertSessionHasErrors('cf-turnstile-response');
+        $data['cf-turnstile-response'] = 'synthetic-turnstile-response';
+        $this->post($path, $data)->assertSessionHasErrors('cf-turnstile-response');
+        $this->post($path, $data)->assertSessionHasErrors('cf-turnstile-response');
+        $this->assertDatabaseCount('submissions', 0);
         $this->post($path, $data)->assertStatus(303);
         $this->post($path, $data)->assertStatus(303);
         $this->assertDatabaseHas('submissions', [
@@ -160,6 +192,7 @@ class SchoolWorkflowsTest extends TestCase
             'privacy_notice' => 'Synthetic approved notice for testing.',
         ]);
         $this->assertDatabaseCount('submissions', 1);
+        Http::assertSentCount(3);
     }
 
     public function test_public_submission_rate_limit_applies_to_invalid_requests(): void
@@ -169,6 +202,17 @@ class SchoolWorkflowsTest extends TestCase
         }
 
         $this->post('/contact', [])->assertTooManyRequests();
+    }
+
+    private function fakeTurnstile(string $action): void
+    {
+        config([
+            'workflows.turnstile.enabled' => true,
+            'workflows.turnstile.site_key' => 'test-site',
+            'workflows.turnstile.secret_key' => 'test-secret',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(['https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response(['success' => true, 'action' => $action])]);
     }
 
     private function formToken(string $path): string

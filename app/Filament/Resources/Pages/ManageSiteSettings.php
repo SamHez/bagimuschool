@@ -18,6 +18,17 @@ class ManageSiteSettings extends EditRecord
         parent::mount(1);
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        foreach (['phone', 'email', 'address', 'location'] as $field) {
+            if (blank($data[$field] ?? null)) {
+                $data[$field] = config("site.$field");
+            }
+        }
+
+        return $data;
+    }
+
     protected function getFormActions(): array
     {
         return [$this->getSaveFormAction()->label('Save Settings')];

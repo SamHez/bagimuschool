@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->collapsedSidebarWidth('3.75rem')
             ->sidebarCollapsibleOnDesktop()
             ->collapsibleNavigationGroups(false)
-            ->navigationGroups(['Admissions', 'Recruitment', 'School website'])
+            ->navigationGroups(['Admissions', 'Recruitment', 'School website', 'Administration'])
             ->icons([
                 PanelsIconAlias::SIDEBAR_EXPAND_BUTTON => 'heroicon-o-bars-3',
                 PanelsIconAlias::SIDEBAR_EXPAND_BUTTON_RTL => 'heroicon-o-bars-3',

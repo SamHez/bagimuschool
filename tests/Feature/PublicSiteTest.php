@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\GalleryAlbum;
+use App\Models\Intake;
+use Database\Seeders\SchoolLaunchSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicSiteTest extends TestCase
@@ -15,7 +19,7 @@ class PublicSiteTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('A joyful place')
+            ->assertSee('Bright beginnings.')
             ->assertSee('aria-current="page"', false)
             ->assertSee('>Home</a>', false)
             ->assertSee('href="/school-life"', false)
@@ -26,9 +30,10 @@ class PublicSiteTest extends TestCase
             $this->get($path)->assertOk()->assertHeaderMissing('Set-Cookie');
         }
 
+        $this->get('/about')->assertDontSee('aria-label="Breadcrumb"', false);
         $this->get('/gallery')->assertMovedPermanently()->assertRedirect('/school-life#gallery');
         $this->get('/admissions/apply')->assertSee('Online applications are currently unavailable');
-        $this->get('/careers')->assertSee('No vacancies listed');
+        $this->get('/careers')->assertSee('No vacancies listed')->assertDontSee('Current vacancies')->assertDontSee('View vacancies');
         $this->get('/news')->assertSee('Bagimu featured in a Wakiso school survey');
         $this->get('/news/unpublished')->assertNotFound();
         $this->get('/careers/unpublished/apply')->assertNotFound();
@@ -73,13 +78,52 @@ class PublicSiteTest extends TestCase
         $this->get('/')->assertSee('campus-960.webp')->assertDontSee('pupils-960.webp');
         $this->get('/gallery/a-day-at-bagimu')->assertNotFound();
         $this->get('/school-photos/pupils-480.webp')->assertNotFound();
+        $this->get('/school-photos/school-friends-1920.webp')->assertNotFound();
 
         $this->app->detectEnvironment(fn () => 'local');
 
         $this->get('/gallery/a-day-at-bagimu')->assertMovedPermanently()->assertRedirect('/school-life#album-a-day-at-bagimu');
-        $this->get('/school-life')->assertOk()->assertSee('Explore Bagimu school life')->assertSee('pupils-480.webp');
+        $this->get('/school-life')->assertOk()->assertSee('id="album-a-day-at-bagimu"', false)
+            ->assertDontSee('Explore Bagimu school life')->assertSee('pupils-480.webp');
+        $this->get('/')->assertSee('/school-photos/school-friends-480.webp')->assertSee('/school-photos/outdoor-games-1920.webp');
+        $this->get('/school-photos/school-friends-1920.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/school-photos/pupils-480.webp')->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->get('/school-photos/unknown-480.webp')->assertNotFound();
         $this->get('/school-photos/pupils-300.webp')->assertNotFound();
+
+        GalleryAlbum::create([
+            'slug' => 'a-day-at-bagimu', 'title' => 'Managed school album', 'description' => 'Test album',
+            'images' => [], 'state' => 'draft', 'photos_approved' => false,
+        ]);
+        $this->get('/school-life')->assertDontSee('id="album-a-day-at-bagimu"', false);
+        $this->get('/gallery/a-day-at-bagimu')->assertNotFound();
+    }
+
+    public function test_launch_seed_retires_the_old_intake_and_makes_the_existing_gallery_manageable(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        $this->travelTo(now()->setDate(2026, 12, 2));
+        $legacy = Intake::create([
+            'term' => 'Intake', 'academic_year' => 2026, 'state' => 'published',
+            'opens_at' => now()->subDay(), 'closes_at' => now()->addMonth(),
+        ]);
+        $legacy->classes()->create(['name' => 'Previous class', 'available' => true]);
+
+        $this->seed(SchoolLaunchSeeder::class);
+        $this->assertSame('closed', $legacy->fresh()->state);
+        $this->get('/admissions')->assertSee('January Intake · 2027')->assertDontSee('Intake · 2026');
+
+        $album = GalleryAlbum::whereSlug('school-life-in-pictures')->sole();
+        $this->assertCount(13, $album->images);
+        $this->get('/gallery/school-life-in-pictures/photos/0')->assertNotFound();
+        config(['site.pupil_photos_approved' => true]);
+        $this->get('/gallery/school-life-in-pictures/photos/0')->assertOk();
+
+        $album->update(['title' => 'Edited by staff', 'state' => 'draft']);
+        $this->seed(SchoolLaunchSeeder::class);
+        $this->assertSame('Edited by staff', $album->fresh()->title);
+        $this->get('/school-life')->assertDontSee('id="album-a-day-at-bagimu"', false)
+            ->assertDontSee('id="album-school-life-in-pictures"', false);
     }
 }
