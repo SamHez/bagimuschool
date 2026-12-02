@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Stage and smoke-test a local cPanel release of the current checkout."""
+"""Build and verify a local cPanel release of the current checkout."""
 
 import argparse
 import base64
+from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 import secrets
@@ -130,12 +132,49 @@ def write_zip(destination, source, prefix=Path()):
             raise RuntimeError(f"ZIP failed its integrity check: {destination}")
 
 
+def write_cpanel_release(destination, stage, public_root):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".bagimu-package-", dir=destination.parent) as directory:
+        bundle = Path(directory) / "bundle"
+        bundle.mkdir()
+        application = bundle / "bagimu-application.zip"
+        web_root = bundle / "bagimu-public-html.zip"
+
+        write_zip(application, stage, Path("bagimuschool"))
+        write_zip(web_root, public_root)
+
+        checksums = []
+        for archive in (application, web_root):
+            digest = sha256()
+            with archive.open("rb") as contents:
+                for chunk in iter(lambda: contents.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            checksums.append(f"{digest.hexdigest()}  {archive.name}\n")
+        (bundle / "SHA256SUMS.txt").write_text("".join(checksums), encoding="ascii")
+
+        # Publish both ZIPs and their checksums together after verification.
+        bundle.rename(destination)
+
+    print(f"cPanel release ready in {destination}")
+    for name in ("bagimu-application.zip", "bagimu-public-html.zip", "SHA256SUMS.txt"):
+        print(f"  {name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     output = parser.add_mutually_exclusive_group()
-    output.add_argument("--archive", type=Path, help="Optional destination for a new .tar.gz archive")
-    output.add_argument("--cpanel-zips-dir", type=Path, help="Write application and fixed document-root ZIPs")
+    output.add_argument("--archive", type=Path, help="Write a new .tar.gz instead of ZIPs")
+    output.add_argument("--cpanel-zips-dir", type=Path, help="Override the timestamped ZIP output folder")
+    output.add_argument("--check-only", action="store_true", help="Build and smoke-test without writing an archive")
     args = parser.parse_args()
+
+    destination = args.cpanel_zips_dir
+    if not args.check_only and not args.archive:
+        if destination is None:
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
+            destination = ROOT / "release" / f"bagimu-cpanel-{stamp}"
+        if destination.exists() and (not destination.is_dir() or any(destination.iterdir())):
+            parser.error(f"Choose an empty or new output folder: {destination}")
 
     run(ROOT, "npm", "run", "build")
     with tempfile.TemporaryDirectory(prefix="bagimu-release-") as directory:
@@ -149,18 +188,10 @@ def main():
             with tarfile.open(args.archive, "x:gz") as archive:
                 archive.add(stage, arcname="bagimuschool")
             print(f"Release written to {args.archive}")
-        elif args.cpanel_zips_dir:
-            destination = args.cpanel_zips_dir
-            destination.mkdir(parents=True, exist_ok=True)
-            application = destination / "bagimu-application.zip"
-            web_root = destination / "bagimu-public-html.zip"
-            if application.exists() or web_root.exists():
-                raise FileExistsError("Choose an output folder without existing release ZIPs.")
-            write_zip(application, stage, Path("bagimuschool"))
-            write_zip(web_root, temp / "public_html")
-            print(f"Ready: {application} and {web_root}")
+        elif destination is not None:
+            write_cpanel_release(destination, stage, temp / "public_html")
         else:
-            print("Release staging and smoke test passed.")
+            print("Release build and smoke test passed.")
 
 
 if __name__ == "__main__":

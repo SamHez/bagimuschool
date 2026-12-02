@@ -4,7 +4,7 @@
     @foreach ($articles as $article)
         @php($url = route('news.show', ['slug' => $article->slug], absolute: false))
         <article class="editorial-card">
-            <x-article-cover :article="$article" class="editorial-cover" sizes="(max-width: 620px) 92vw, 360px" />
+            <x-article-cover :article="$article" class="editorial-cover" sizes="(max-width: 620px) 92vw, (max-width: 900px) 45vw, (max-width: 1260px) 30vw, 385px" />
             <div class="editorial-copy">
                 @php($date = ($article->event_at ?? $article->published_at)->timezone(config('workflows.timezone')))
                 <div class="editorial-date">

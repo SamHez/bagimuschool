@@ -11,5 +11,9 @@ return [
         ['title' => 'Move and explore', 'text' => 'Develop physical skills at an appropriate pace and learn to care for the environment.', 'photo' => 'primary'],
         ['title' => 'Make room for every child', 'text' => 'Help children manage emotions and develop self-discipline, and support children who face barriers to education.', 'photo' => 'admissions'],
     ],
+    'news_covers' => [
+        'preview-playing-and-learning' => 'outdoor-games',
+        'planning-your-first-visit-to-bagimu' => 'admissions',
+    ],
     'legacy_news_slug' => 'bagimu-pre-and-primary-school-bbira-nakabugo-voted-among-the-best-schools-in-wakiso-district',
 ];

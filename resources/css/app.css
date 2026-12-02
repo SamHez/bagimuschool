@@ -1051,8 +1051,10 @@ html:has(.nav-drawer[open]) { overflow: hidden; }
 .community-details h3 { margin-block: .5rem .3rem; font-size: 1.13rem; letter-spacing: -.02em; }
 .community-details p { font-size: .93rem; }
 
-.editorial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: clamp(1rem, 2.4vw, 1.75rem); }
-.editorial-card { position: relative; max-width: 38rem; overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: #fff; box-shadow: 0 .45rem 1.3rem #3f10260b; }
+.editorial-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.4vw, 1.75rem); }
+@media (max-width: 900px) { .editorial-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .editorial-grid { grid-template-columns: minmax(0, 1fr); } }
+.editorial-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 1rem; background: #fff; box-shadow: 0 .45rem 1.3rem #3f10260b; }
 .editorial-card:hover { border-color: #d4a8b8; }
 .editorial-cover { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
 .editorial-copy { padding: clamp(1.15rem, 2.3vw, 1.6rem); }

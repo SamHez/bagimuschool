@@ -80,11 +80,13 @@ php artisan route:list
 
 ## Deployment target
 
-Follow the [cPanel runbook](docs/DEPLOYMENT.md) to verify the account, provision staff, configure mail and prepare cutover and rollback. Run the local release check after installing the project dependencies.
+After installing the project dependencies, run this on your computer from the repository root whenever you need new cPanel ZIPs.
 
 ```bash
-python3 scripts/package-release.py
+npm run release:cpanel
 ```
+
+The command builds and checks the site locally, then prints the new `release/bagimu-cpanel-…/` folder containing `bagimu-application.zip`, `bagimu-public-html.zip` and `SHA256SUMS.txt`. Use the [direct cPanel upgrade guide](docs/deployment/UPGRADE.md) to update an existing installation. See the [deployment runbook](docs/DEPLOYMENT.md) for first-time setup, mail and rollback.
 
 The release check prepares an ephemeral copy with compiled assets and production Composer dependencies and checks it using SQLite. The runbook covers when to generate a distributable archive and verify it on the hosting account.
 

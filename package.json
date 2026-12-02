@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "release:cpanel": "python3 scripts/package-release.py"
     },
     "devDependencies": {
         "concurrently": "^10.0.3",

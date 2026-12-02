@@ -34,7 +34,14 @@ class PublicSiteTest extends TestCase
         $this->get('/gallery')->assertMovedPermanently()->assertRedirect('/school-life#gallery');
         $this->get('/admissions/apply')->assertSee('Online applications are currently unavailable');
         $this->get('/careers')->assertSee('No vacancies listed')->assertDontSee('Current vacancies')->assertDontSee('View vacancies');
-        $this->get('/news')->assertSee('Bagimu featured in a Wakiso school survey');
+        $this->travelTo('2026-12-02 09:00:00');
+        $this->get('/news')->assertSeeInOrder([
+            'Learning through play at Bagimu',
+            'Planning your first visit to Bagimu',
+            'Bagimu featured in a Wakiso school survey',
+        ]);
+        $this->get('/news/planning-your-first-visit-to-bagimu')->assertOk()->assertSee('Planning your first visit to Bagimu');
+        $this->get('/news/preview-playing-and-learning')->assertOk()->assertSee('Learning through play at Bagimu');
         $this->get('/news/unpublished')->assertNotFound();
         $this->get('/careers/unpublished/apply')->assertNotFound();
         $this->post('/admissions/apply')->assertSessionHasErrors(['selection', 'name']);
