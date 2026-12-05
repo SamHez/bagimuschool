@@ -3,9 +3,10 @@
     use App\Support\SchoolActivity;
 
     $user = filament()->auth()->user();
-    $queue = SchoolActivity::submissions(SchoolActivity::visibleKinds())->where('status', 'received');
-    $unreviewed = (clone $queue)->count();
-    $items = $queue->latest()->limit(8)->get(['id', 'kind', 'reference', 'created_at']);
+    $items = $user ? SchoolActivity::notificationQueue()->latest('id')->limit(8)->get(['id', 'kind', 'reference', 'created_at']) : collect();
+    $unread = $user ? SchoolActivity::unreadNotifications($user->id) : null;
+    $unreviewed = $unread?->count() ?? 0;
+    $unreadIds = $unread && $items->isNotEmpty() ? $unread->whereKey($items->modelKeys())->pluck('id')->all() : [];
     $quickAdd = array_filter([
         IntakeResource::class => 'New Intake',
         VacancyResource::class => 'New Vacancy',
@@ -16,24 +17,51 @@
 
 @if ($user)
     <div class="staff-topbar-tools">
-        <div x-data>
-            <button type="button" class="staff-tool-button staff-notification-trigger" aria-label="Notifications ({{ $unreviewed }} new)" x-on:click="$refs.notifications.showModal()">
+        <div x-data="{
+            count: @js($unreviewed), unread: @js($unreadIds), busy: false, failed: false,
+            async update(change) {
+                if (this.busy) return;
+                this.busy = true;
+                this.failed = false;
+                try {
+                    const response = await fetch($root.dataset.endpoint, {
+                        method: 'POST',
+                        headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': $root.dataset.csrf},
+                        body: JSON.stringify(change),
+                    });
+                    if (!response.ok) throw new Error('Notification update failed');
+                    this.count = (await response.json()).unread;
+                    this.unread = change.unread ? [...this.unread, change.unread] : [];
+                } catch {
+                    this.failed = true;
+                } finally {
+                    this.busy = false;
+                }
+            }
+        }" data-endpoint="{{ route('staff.notifications', absolute: false) }}" data-csrf="{{ csrf_token() }}">
+            <button type="button" class="staff-tool-button staff-notification-trigger" aria-haspopup="dialog"
+                x-bind:aria-label="'Notifications (' + count + ' unread)'"
+                x-on:click="$refs.notifications.showModal(); if (count && {{ (int) ($items->first()?->id ?? 0) }}) update({through: {{ (int) ($items->first()?->id ?? 0) }}})">
                 <x-heroicon-o-bell aria-hidden="true" />
-                @if ($unreviewed)<span class="staff-notification-count">{{ $unreviewed > 99 ? '99+' : $unreviewed }}</span>@endif
+                <span class="staff-notification-count" x-cloak x-show="count" x-text="count > 99 ? '99+' : count"></span>
             </button>
             <dialog class="staff-notifications" x-ref="notifications" aria-labelledby="staff-notification-title" x-on:click.self="$refs.notifications.close()">
                 <div class="staff-notification-body">
                     <header><h2 id="staff-notification-title">Notifications</h2>
                         <button type="button" class="staff-tool-button" autofocus aria-label="Close notifications" x-on:click="$refs.notifications.close()"><x-heroicon-o-x-mark aria-hidden="true" /></button>
                     </header>
-                    <p>{{ $unreviewed }} unreviewed {{ Str::plural('submission', $unreviewed) }}</p>
+                    <p aria-live="polite" x-text="count + ' unread'"></p>
+                    <p x-cloak x-show="failed" role="status">Could not update notifications. Please try again.</p>
                     <ul class="staff-records">
                         @forelse ($items as $item)
                             <li>
-                                <a href="{{ $item->kind->resource()::getUrl('view', ['record' => $item]) }}">
+                                <a href="{{ $item->kind->resource()::reviewUrl($item) }}">
                                     <div><strong>{{ $item->kind->label() }}</strong><span>{{ $item->reference }}</span></div>
                                     <time datetime="{{ $item->created_at->toAtomString() }}">{{ $item->created_at->timezone(config('workflows.timezone'))->format('j M') }}</time>
                                 </a>
+                                <button type="button" class="staff-card-link" x-bind:disabled="busy || unread.includes({{ $item->id }})"
+                                    x-on:click="update({unread: {{ $item->id }}})"
+                                    x-text="unread.includes({{ $item->id }}) ? 'Unread' : 'Mark as unread'"></button>
                             </li>
                         @empty
                             <li class="staff-empty">You’re up to date.</li>

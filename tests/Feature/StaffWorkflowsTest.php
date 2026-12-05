@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\StaffRole;
 use App\Enums\SubmissionKind;
+use App\Filament\Resources\Pages\ListEnquiryRecords;
 use App\Filament\Resources\Pages\ManageAlbums;
 use App\Filament\Resources\Pages\ManageIntakes;
 use App\Filament\Resources\Pages\ManageSiteSettings;
@@ -94,6 +95,49 @@ class StaffWorkflowsTest extends TestCase
             'submission_id' => $submission->id, 'user_id' => $staff->id,
             'from_status' => null, 'to_status' => null, 'note' => 'Synthetic follow-up',
         ]);
+    }
+
+    public function test_enquiries_open_in_modal_and_can_be_updated_and_removed(): void
+    {
+        $enquiry = $this->submission(SubmissionKind::Enquiry);
+        $enquiry->update(['message' => 'Synthetic message visible in the modal']);
+        $this->actingAs(User::factory()->create(['staff_role' => StaffRole::Admissions]));
+        $this->get('/admin/enquiries?tableAction=view&tableActionRecord='.$enquiry->id)
+            ->assertOk()->assertSee('wire:init="mountDefaultActions"', false);
+        $linkedModal = Livewire::withQueryParams(['tableAction' => 'view', 'tableActionRecord' => (string) $enquiry->id])
+            ->test(ListEnquiryRecords::class)->call('mountDefaultActions');
+        $this->assertStringContainsString($enquiry->message, $linkedModal->html().json_encode($linkedModal->effects));
+
+        $modal = Livewire::test(ListEnquiryRecords::class)
+            ->mountAction(TestAction::make('view')->table($enquiry))
+            ->assertActionMounted(TestAction::make('view')->table($enquiry));
+        $this->assertStringContainsString($enquiry->message, $modal->html().json_encode($modal->effects));
+        Livewire::test(ListEnquiryRecords::class)
+            ->callAction(TestAction::make('edit')->table($enquiry), ['status' => 'responded'])
+            ->assertHasNoActionErrors();
+        $this->assertSame('responded', $enquiry->fresh()->status);
+
+        Livewire::test(ListEnquiryRecords::class)
+            ->callAction(TestAction::make('delete')->table($enquiry))
+            ->assertHasNoActionErrors();
+        $this->assertSoftDeleted('submissions', ['id' => $enquiry->id]);
+    }
+
+    public function test_notification_read_status_is_per_staff_user_and_respects_permissions(): void
+    {
+        $enquiry = $this->submission(SubmissionKind::Enquiry);
+        $teacher = $this->submission(SubmissionKind::Recruitment);
+        $url = route('staff.notifications');
+        $first = User::factory()->create(['staff_role' => StaffRole::Admissions]);
+        $second = User::factory()->create(['staff_role' => StaffRole::Admissions]);
+
+        $this->postJson($url, ['through' => $teacher->id])->assertUnauthorized();
+        $this->actingAs($first)->postJson($url, ['through' => $teacher->id])->assertOk()->assertJson(['unread' => 0]);
+        $this->assertDatabaseHas('submission_notification_reads', ['user_id' => $first->id, 'submission_id' => $enquiry->id]);
+        $this->assertDatabaseMissing('submission_notification_reads', ['user_id' => $first->id, 'submission_id' => $teacher->id]);
+        $this->assertDatabaseMissing('submission_notification_reads', ['user_id' => $second->id, 'submission_id' => $enquiry->id]);
+        $this->postJson($url, ['unread' => $teacher->id])->assertNotFound();
+        $this->postJson($url, ['unread' => $enquiry->id])->assertOk()->assertJson(['unread' => 1]);
     }
 
     public function test_filament_persists_intake_dates_as_utc_from_kampala(): void

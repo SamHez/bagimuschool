@@ -6,8 +6,6 @@ use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageVacancies;
 use App\Models\Submission;
 use App\Models\Vacancy;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -46,7 +44,7 @@ class VacancyResource extends SchoolResource
 
     public static function canDelete(Model $record): bool
     {
-        return static::canEdit($record) && ! Submission::where('vacancy_id', $record->getKey())->exists();
+        return static::canEdit($record) && ! Submission::withTrashed()->where('vacancy_id', $record->getKey())->exists();
     }
 
     public static function table(Table $table): Table
@@ -57,7 +55,7 @@ class VacancyResource extends SchoolResource
             TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state]),
             TextColumn::make('closes_at')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
         ])->filters([SelectFilter::make('state')->options(self::STATES)])
-            ->recordActions([EditAction::make(), DeleteAction::make()])->defaultSort('closes_at', 'desc');
+            ->recordActions(static::rowActions())->defaultSort('closes_at', 'desc');
     }
 
     public static function getPages(): array

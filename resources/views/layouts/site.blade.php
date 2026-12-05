@@ -4,7 +4,13 @@
     $school = config('site.name');
     $breadcrumbs = isset($page) ? Site::breadcrumbs($page) : [];
     $title = $page['seo_title'] ?? (($page['title'] ?? 'Page unavailable').' | '.$school);
-    $shareImage = Site::url('/images/bagimu-social.jpg');
+    $description = $page['seo_description'] ?? $page['description'] ?? null;
+    $shareImage = $page['share_image'] ?? [
+        'url' => Site::url('/images/bagimu-social.jpg'),
+        'alt' => 'The Bagimu Pre and Primary School crest',
+        'width' => 1200,
+        'height' => 630,
+    ];
 @endphp
 <!doctype html>
 <html lang="en-UG">
@@ -15,18 +21,28 @@
     <title>{{ $title }}</title>
     <meta name="robots" content="{{ isset($page) && Site::isIndexable($page) ? 'index, follow' : 'noindex, nofollow' }}">
     @isset($page)
-        <meta name="description" content="{{ $page['description'] }}">
+        <meta name="description" content="{{ $description }}">
         <link rel="canonical" href="{{ Site::url($page['path']) }}">
         <meta property="og:type" content="{{ $page['og_type'] ?? 'website' }}">
         <meta property="og:site_name" content="{{ $school }}">
         <meta property="og:title" content="{{ $title }}">
-        <meta property="og:description" content="{{ $page['description'] }}">
+        <meta property="og:description" content="{{ $description }}">
         <meta property="og:url" content="{{ Site::url($page['path']) }}">
-        <meta property="og:image" content="{{ $shareImage }}">
-        <meta property="og:image:alt" content="The Bagimu Pre and Primary School crest">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
+        <meta property="og:locale" content="en_UG">
+        <meta property="og:image" content="{{ $shareImage['url'] }}">
+        <meta property="og:image:alt" content="{{ $shareImage['alt'] }}">
+        @isset($shareImage['width'], $shareImage['height'])
+            <meta property="og:image:width" content="{{ $shareImage['width'] }}">
+            <meta property="og:image:height" content="{{ $shareImage['height'] }}">
+        @endisset
+        @isset($page['published_at'])
+            <meta property="article:published_time" content="{{ $page['published_at'] }}">
+        @endisset
         <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="{{ $title }}">
+        <meta name="twitter:description" content="{{ $description }}">
+        <meta name="twitter:image" content="{{ $shareImage['url'] }}">
+        <meta name="twitter:image:alt" content="{{ $shareImage['alt'] }}">
         <script type="application/ld+json">{!! Site::structuredData($page, $breadcrumbs) !!}</script>
     @endisset
     <link rel="icon" href="{{ asset('images/favicon.png') }}" type="image/png">

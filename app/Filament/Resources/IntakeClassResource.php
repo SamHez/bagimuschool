@@ -6,7 +6,7 @@ use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageIntakeClasses;
 use App\Models\Intake;
 use App\Models\IntakeClass;
-use Filament\Actions\EditAction;
+use App\Models\Submission;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -17,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rules\Unique;
 
 class IntakeClassResource extends SchoolResource
@@ -45,6 +46,11 @@ class IntakeClassResource extends SchoolResource
         ]);
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record) && ! Submission::withTrashed()->where('intake_class_id', $record->getKey())->exists();
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -55,7 +61,7 @@ class IntakeClassResource extends SchoolResource
         ])->filters([
             SelectFilter::make('intake_id')->label('Intake')->options(static::intakeOptions()),
             TernaryFilter::make('available'),
-        ])->recordActions([EditAction::make()]);
+        ])->recordActions(static::rowActions());
     }
 
     public static function getPages(): array

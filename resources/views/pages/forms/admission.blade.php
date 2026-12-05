@@ -19,7 +19,7 @@
                         <div>
                             <h1 class="admissions-title">Apply for admission</h1>
                             <h2>Pupil and guardian details</h2>
-                            <p>Use a phone number where the school can reach you. The form does not ask for documents or payment.</p>
+                            <p>Use a phone number where the school can reach you. The school office can arrange the learner’s passport photograph and any other documents after reviewing your application.</p>
                         </div>
                         <x-workflow-errors />
                         <div class="form-field">
@@ -37,7 +37,9 @@
                             @error('selection')<p class="field-error" id="selection-error">{{ $message }}</p>@enderror
                         </div>
 
-                        <x-workflow-field name="pupil_name" label="Pupil’s full name" :max="120" required />
+                        <x-submission-profile-fields :kind="\App\Enums\SubmissionKind::Admission" />
+                        <h2>Parent or guardian signing the application</h2>
+                        <p>If you go back to edit after reviewing, re-enter any national identification numbers you want to provide.</p>
                         <x-workflow-field name="name" label="Parent or guardian’s full name" autocomplete="name" :max="120" required />
                         <div class="form-row">
                             <x-workflow-field name="phone" label="Phone" type="tel" autocomplete="tel" :max="30" required />
@@ -46,7 +48,7 @@
                         <label class="check-field" for="guardian_declaration">
                             <input id="guardian_declaration" name="guardian_declaration" type="checkbox" value="1" required
                                 @checked(old('guardian_declaration')) @error('guardian_declaration') aria-invalid="true" aria-describedby="guardian-error" @enderror>
-                            <span>I am the pupil’s parent or guardian and have authority to submit this application.</span>
+                            <span>I am the pupil’s parent or guardian and have authority to submit this application. I confirm that the details are accurate and consent to the school using my child’s information to process this application.</span>
                         </label>
                         @error('guardian_declaration')<p class="field-error" id="guardian-error">{{ $message }}</p>@enderror
                         <x-workflow-notice :notice="$notice" />

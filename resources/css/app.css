@@ -1115,3 +1115,6 @@ html:has(.nav-drawer[open]) { overflow: hidden; }
 @media (max-width: 720px) {
     .about-pillars, .vacancy-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.submission-fieldset { min-inline-size: 0; margin: 0; padding: 1rem; border: 1px solid var(--line, #ead9e1); border-radius: .85rem; }
+.submission-fieldset legend { padding-inline: .4rem; font-size: 1.15rem; font-weight: 750; }

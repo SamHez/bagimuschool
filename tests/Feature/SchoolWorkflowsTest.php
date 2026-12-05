@@ -27,6 +27,18 @@ class SchoolWorkflowsTest extends TestCase
         'privacy' => '1',
     ];
 
+    private const LEARNER = [
+        'first_name' => 'Synthetic', 'surname' => 'Pupil', 'sex' => 'Female',
+        'nationality' => 'Ugandan', 'date_of_birth' => '2021-01-10', 'district_of_birth' => 'Wakiso',
+        'signed_as' => 'Parent', 'former_schools' => 'Synthetic Former School',
+        'learner_nin' => 'SYNTHETIC-NIN',
+    ];
+
+    private const BIOGRAPHY = [
+        'nationality' => 'Ugandan', 'address' => 'Wakiso',
+        'qualifications' => 'Synthetic qualification', 'experience' => 'Synthetic experience',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,23 +57,27 @@ class SchoolWorkflowsTest extends TestCase
             ->assertDontSee('class="page-top"', false)->assertSee('aria-current="step"', false);
         $token = $this->formToken($path);
         $data = [
-            ...self::DETAILS, 'selection' => $class->id, 'pupil_name' => 'Synthetic Pupil',
+            ...self::DETAILS, ...self::LEARNER, 'selection' => $class->id,
             'guardian_declaration' => '1', 'submission_token' => $token,
         ];
 
-        $this->post($path, [...$data, 'intent' => 'review'])
+        $review = $this->post($path, [...$data, 'intent' => 'review'])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSee('Review your application')->assertSee('Synthetic Pupil')->assertDontSee('class="page-top"', false)
+            ->assertSee('Review your application')->assertSee('Synthetic Former School')->assertDontSee('SYNTHETIC-NIN')->assertDontSee('class="page-top"', false)
             ->assertSee('data-action="admission"', false);
         Http::assertNothingSent();
         $this->assertDatabaseCount('submissions', 0);
 
         $this->post($path, [...$data, 'intent' => 'submit'])->assertSessionHasErrors('cf-turnstile-response');
-        $submit = [...$data, 'intent' => 'submit', 'cf-turnstile-response' => 'test-token'];
+        preg_match('/name="review_identifiers" value="([^"]+)"/', $review->getContent(), $sealed);
+        unset($data['learner_nin']);
+        $submit = [...$data, 'review_identifiers' => $sealed[1], 'intent' => 'submit', 'cf-turnstile-response' => 'test-token'];
         $this->post($path, $submit)->assertStatus(303)->assertRedirect('/submission/received');
         $saved = Submission::sole();
         $this->assertSame(SubmissionKind::Admission, $saved->kind);
         $this->assertSame('Primary 1', $saved->class_label);
+        $this->assertSame('SYNTHETIC-NIN', $saved->profile['learner_nin']);
+        $this->assertStringNotContainsString('SYNTHETIC-NIN', $saved->getRawOriginal('profile'));
         $this->get('/submission/received')->assertOk()->assertSee($saved->reference)->assertDontSee('Synthetic Pupil')->assertDontSee('class="page-top"', false)
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertHeader('Cache-Control', 'no-store, private');
         $this->post($path, $submit)->assertStatus(303);
@@ -77,6 +93,23 @@ class SchoolWorkflowsTest extends TestCase
         $this->post($path, $submit)->assertSessionHasErrors('submission_token');
     }
 
+    public function test_all_school_classes_are_available_in_stage_order(): void
+    {
+        $class = $this->intakeClass();
+        $class->update(['available' => false]);
+        $class->intake->update(['term' => 'January Intake']);
+        $migration = require database_path('migrations/2026_12_04_000002_complete_january_intake_classes.php');
+        $migration->up();
+        $migration->up();
+
+        $this->get('/admissions/apply')->assertSeeInOrder([
+            'Day Care', 'Baby Class', 'Middle Class', 'Top Class',
+            'Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5', 'Primary 6', 'Primary 7',
+        ]);
+        $this->assertSame(11, $class->intake->classes()->count());
+        $this->assertTrue($class->fresh()->available);
+    }
+
     public function test_admissions_revalidate_class_and_kampala_deadline_at_submission(): void
     {
         $this->travelTo('2027-01-18 14:59:00');
@@ -84,7 +117,7 @@ class SchoolWorkflowsTest extends TestCase
         $class->intake->update(['closes_at' => '2027-01-18 15:00:00']); // 18:00 in Kampala
         $path = '/admissions/apply';
         $data = [
-            ...self::DETAILS, 'selection' => $class->id, 'pupil_name' => 'Synthetic Pupil',
+            ...self::DETAILS, ...self::LEARNER, 'selection' => $class->id,
             'guardian_declaration' => '1', 'submission_token' => $this->formToken($path), 'intent' => 'submit',
         ];
 
@@ -104,7 +137,7 @@ class SchoolWorkflowsTest extends TestCase
         Storage::fake('local');
         $vacancy = $this->vacancy();
         $path = '/careers/'.$vacancy->slug.'/apply';
-        $data = [...self::DETAILS, 'submission_token' => $this->formToken($path)];
+        $data = [...self::DETAILS, ...self::BIOGRAPHY, 'submission_token' => $this->formToken($path)];
 
         $fakePdf = tmpfile();
         fwrite($fakePdf, 'This is plain text.');
@@ -117,6 +150,7 @@ class SchoolWorkflowsTest extends TestCase
         $this->post($path, [...$data, 'cf-turnstile-response' => 'test-token', 'cv' => $this->pdf()])->assertStatus(303);
         $submission = Submission::sole();
         Storage::disk('local')->assertExists($submission->cv_path);
+        $this->assertSame('Synthetic qualification', $submission->profile['qualifications']);
         $this->post($path, $data)->assertStatus(303); // The original upload is reused.
         $this->assertCount(1, Storage::disk('local')->allFiles('teacher-cvs'));
         $this->assertDatabaseCount('jobs', 1);
@@ -136,7 +170,7 @@ class SchoolWorkflowsTest extends TestCase
         Storage::fake('local');
         $vacancy = $this->vacancy();
         $path = '/careers/'.$vacancy->slug;
-        $data = [...self::DETAILS, 'submission_token' => $this->formToken($path.'/apply')];
+        $data = [...self::DETAILS, ...self::BIOGRAPHY, 'submission_token' => $this->formToken($path.'/apply')];
 
         $vacancy->update(['closes_at' => now()]);
         $this->get($path)->assertNotFound();

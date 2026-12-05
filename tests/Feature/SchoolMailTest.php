@@ -42,8 +42,8 @@ class SchoolMailTest extends TestCase
         $this->travel(61)->seconds();
         Mail::shouldReceive('raw')->once()->with(
             Mockery::on(fn (string $body) => str_contains($body, $record->reference)
-                && str_contains($body, '/admin/enquiries/'.$record->id)
-                && ! str_contains($body, $record->name) && ! str_contains($body, $record->message)),
+                && str_contains($body, '/admin/enquiries?tableAction=view&tableActionRecord='.$record->id)
+                && str_contains($body, $record->name) && str_contains($body, $record->message)),
             Mockery::on(function (callable $configure): bool {
                 $email = new Email;
                 $configure(new Message($email));
@@ -81,7 +81,8 @@ class SchoolMailTest extends TestCase
             });
         };
 
-        $staffBody = Mockery::on(fn (string $body) => str_contains($body, '/admin/admissions/'.$record->id));
+        $staffBody = Mockery::on(fn (string $body) => str_contains($body, '/admin/admissions?tableAction=view&tableActionRecord='.$record->id)
+            && str_contains($body, $record->name) && ! str_contains($body, $record->pupil_name));
         Mail::shouldReceive('raw')->once()->with($staffBody, $recipient('staff@example.test'))
             ->andThrow(new \RuntimeException('Synthetic mail error'));
         Mail::shouldReceive('raw')->once()->with(

@@ -101,13 +101,49 @@ class WebsiteController extends Controller
     {
         $article = Article::published()->whereSlug($slug)->firstOrFail();
 
+        $path = route('news.show', ['slug' => $slug], absolute: false);
+        $image = $this->articleShareImage($article);
+
         return $this->render('article', [
             ...$article->only('title', 'description'),
-            'path' => '/news/'.$slug,
+            'path' => $path,
+            'share_image' => $image,
+            'published_at' => $article->published_at->toAtomString(),
+            'structured_data' => [
+                '@type' => 'Article',
+                '@id' => Site::url($path).'#article',
+                'headline' => $article->title,
+                'description' => $article->description,
+                'datePublished' => $article->published_at->toAtomString(),
+                'image' => $image['url'],
+                'inLanguage' => 'en-UG',
+                'mainEntityOfPage' => ['@id' => Site::url($path).'#page'],
+                'publisher' => ['@id' => Site::url('/').'#school'],
+            ],
             'parent' => 'news',
             'og_type' => 'article',
             'ready' => true,
         ], compact('article'));
+    }
+
+    private function articleShareImage(Article $article): array
+    {
+        if ($article->hasPublicImage() && Storage::disk('local')->exists($article->image)) {
+            return [
+                'url' => Site::url(route('news.image', ['slug' => $article->slug], absolute: false)),
+                'alt' => $article->image_alt,
+            ];
+        }
+
+        $photo = Site::canShowPupilPhotos() ? config('school-content.news_covers.'.$article->slug, 'campus') : 'campus';
+        $path = $photo === 'campus' ? '/images/campus-960.webp' : '/school-photos/'.$photo.'-960.webp';
+
+        return [
+            'url' => Site::url($path),
+            'alt' => config('site.photos.'.$photo.'.alt'),
+            'width' => 960,
+            'height' => config('site.photos.'.$photo.'.height'),
+        ];
     }
 
     public function vacancy(string $slug): Response

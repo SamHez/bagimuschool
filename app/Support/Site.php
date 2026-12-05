@@ -6,7 +6,6 @@ use App\Models\Article;
 use App\Models\GalleryAlbum;
 use App\Models\Intake;
 use App\Models\SiteSetting;
-use App\Models\Vacancy;
 use Illuminate\Database\Eloquent\Collection;
 
 class Site
@@ -91,7 +90,7 @@ class Site
     public static function openIntakes(): Collection
     {
         return Intake::open()
-            ->withWhereHas('classes', fn ($query) => $query->where('available', true)->orderBy('name'))
+            ->withWhereHas('classes', fn ($query) => $query->where('available', true)->inSchoolOrder())
             ->orderBy('closes_at')->get();
     }
 
@@ -127,7 +126,6 @@ class Site
         $page = config('site.pages')[$name];
         $page['ready'] = match ($name) {
             'news' => Article::published()->exists(),
-            'careers' => Vacancy::open()->exists(),
             'privacy' => static::approvedPrivacyNotice() !== null,
             default => $page['ready'],
         };
@@ -189,7 +187,8 @@ class Site
                 '@id' => $canonical.'#page',
                 'url' => $canonical,
                 'name' => $page['title'],
-                'description' => $page['description'],
+                'description' => $page['seo_description'] ?? $page['description'],
+                'inLanguage' => 'en-UG',
                 'isPartOf' => ['@id' => $home.'#website'],
             ],
         ];

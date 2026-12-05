@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\StaffNotificationController;
 use App\Http\Controllers\SubmissionController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,9 @@ Route::middleware('throttle:12,1')->group(function (): void {
     Route::post('/admissions/apply', [SubmissionController::class, 'submitAdmission'])->name('admissions.submit');
     Route::post('/careers/{slug}/apply', [SubmissionController::class, 'submitRecruitment'])->where('slug', '[a-z0-9-]+')->name('careers.submit');
 });
+
+Route::post('/admin/submission-notifications', StaffNotificationController::class)
+    ->middleware(['auth', 'throttle:60,1'])->name('staff.notifications');
 
 Route::get('/admin/submissions/{submission}/cv', [SubmissionController::class, 'cv'])
     ->whereNumber('submission')->name('staff.cv');

@@ -20,6 +20,7 @@
                     <x-workflow-field name="phone" label="Phone" type="tel" autocomplete="tel" :max="30" required />
                     <x-workflow-field name="email" label="Email" type="email" autocomplete="email" :max="254" required />
                 </div>
+                <x-submission-profile-fields :kind="\App\Enums\SubmissionKind::Recruitment" />
                 <x-workflow-field name="cv" label="CV (PDF, up to 5 MB)" type="file" accept="application/pdf,.pdf" required />
                 <x-workflow-notice :notice="$notice" />
                 <x-turnstile action="recruitment" />

@@ -62,8 +62,8 @@ class WorkflowMailResource extends SchoolResource
             SelectFilter::make('status')->options(self::STATUSES),
             SelectFilter::make('purpose')->options(['staff' => 'Staff notification', 'applicant' => 'Applicant confirmation']),
         ])->recordActions([
-            ViewAction::make()->iconButton(),
-            Action::make('retry')->label('Retry email')->icon('heroicon-o-arrow-path')->iconButton()
+            ViewAction::make()->iconButton()->size('md')->color('gray')->tooltip('View'),
+            Action::make('retry')->label('Retry email')->icon('heroicon-o-arrow-path')->iconButton()->size('md')->color('gray')->tooltip('Retry email')
                 ->visible(fn (WorkflowMail $record) => static::canViewAny() && $record->status === 'failed' && $record->submission_id !== null)
                 ->requiresConfirmation()
                 ->action(function (WorkflowMail $record): void {

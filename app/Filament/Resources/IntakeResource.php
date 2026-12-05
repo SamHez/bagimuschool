@@ -5,12 +5,12 @@ namespace App\Filament\Resources;
 use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageIntakes;
 use App\Models\Intake;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class IntakeResource extends SchoolResource
 {
@@ -35,6 +35,11 @@ class IntakeResource extends SchoolResource
         ]);
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record) && ! $record->classes()->exists();
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -44,7 +49,7 @@ class IntakeResource extends SchoolResource
             TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state]),
             TextColumn::make('closes_at')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
         ])->filters([SelectFilter::make('state')->options(self::STATES)])
-            ->recordActions([EditAction::make()])->defaultSort('closes_at', 'desc');
+            ->recordActions(static::rowActions())->defaultSort('closes_at', 'desc');
     }
 
     public static function getPages(): array

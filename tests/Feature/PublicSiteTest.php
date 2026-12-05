@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\GalleryAlbum;
 use App\Models\Intake;
+use App\Models\Vacancy;
 use Database\Seeders\SchoolLaunchSeeder;
+use Database\Seeders\SchoolVacancySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -64,15 +66,31 @@ class PublicSiteTest extends TestCase
             ->assertSee('<link rel="canonical" href="https://bagimupreandprimaryschool.co.ug/about">', false)
             ->assertSee('"@type":"School"', false)
             ->assertSee('"@type":"BreadcrumbList"', false)
-            ->assertSee('property="og:image"', false);
+            ->assertSee('property="og:image"', false)
+            ->assertSee('name="twitter:description"', false)
+            ->assertSee(config('site.pages.about.seo_description'));
 
-        $this->get('/sitemap.xml')
+        $sitemap = $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
             ->assertSee('<loc>https://bagimupreandprimaryschool.co.ug/about</loc>', false)
             ->assertDontSee('/admissions/apply')
             ->assertDontSee('/gallery')
-            ->assertDontSee('/careers')
+            ->assertSee('<loc>https://bagimupreandprimaryschool.co.ug/careers</loc>', false)
+            ->assertDontSee('/careers/unpublished')
             ->assertSee('/news/'.config('school-content.legacy_news_slug'));
 
+        $xml = new \DOMDocument;
+        $this->assertTrue($xml->loadXML($sitemap->getContent()));
+        $this->assertSame('http://www.sitemaps.org/schemas/sitemap/0.9', $xml->documentElement->namespaceURI);
+        $this->get('/robots.txt')->assertSee('Sitemap: https://bagimupreandprimaryschool.co.ug/sitemap.xml');
+
+        $article = '/news/'.config('school-content.legacy_news_slug');
+        $this->get($article)->assertOk()
+            ->assertSee('"@type":"Article"', false)
+            ->assertSee('property="article:published_time"', false)
+            ->assertSee('property="og:image" content="https://bagimupreandprimaryschool.co.ug/images/campus-960.webp"', false);
+        $this->get('/admissions/apply')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/privacy')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get('/missing')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
@@ -132,5 +150,29 @@ class PublicSiteTest extends TestCase
         $this->assertSame('Edited by staff', $album->fresh()->title);
         $this->get('/school-life')->assertDontSee('id="album-a-day-at-bagimu"', false)
             ->assertDontSee('id="album-school-life-in-pictures"', false);
+    }
+
+    public function test_release_installs_vacancies_as_drafts_and_preserves_existing_listings(): void
+    {
+        $this->withoutVite();
+        config(['site.indexable' => true, 'app.url' => 'https://bagimupreandprimaryschool.co.ug']);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $slugs = ['early-years-educator', 'primary-class-teacher', 'classroom-assistant'];
+        $this->assertDatabaseCount('vacancies', 3);
+        foreach ($slugs as $slug) {
+            $this->assertDatabaseHas('vacancies', ['slug' => $slug, 'state' => 'draft']);
+            $this->get('/careers/'.$slug)->assertNotFound();
+            $this->get('/sitemap.xml')->assertDontSee('/careers/'.$slug);
+        }
+
+        $listing = Vacancy::whereSlug($slugs[0])->firstOrFail();
+        $listing->update(['title' => 'Edited by school staff', 'state' => 'published']);
+        $this->seed(SchoolVacancySeeder::class);
+
+        $this->assertDatabaseCount('vacancies', 3);
+        $this->assertDatabaseHas('vacancies', [
+            'id' => $listing->id, 'title' => 'Edited by school staff', 'state' => 'published',
+        ]);
     }
 }

@@ -5,7 +5,6 @@ namespace App\Filament\Resources;
 use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageAlbums;
 use App\Models\GalleryAlbum;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class GalleryAlbumResource extends SchoolResource
@@ -69,6 +69,11 @@ class GalleryAlbumResource extends SchoolResource
         ]);
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record);
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -78,7 +83,7 @@ class GalleryAlbumResource extends SchoolResource
             IconColumn::make('photos_approved')->boolean()->label('Approved'),
             TextColumn::make('updated_at')->since()->sortable(),
         ])->filters([SelectFilter::make('state')->options(self::STATES)])
-            ->recordActions([EditAction::make()])->defaultSort('updated_at', 'desc');
+            ->recordActions(static::rowActions())->defaultSort('updated_at', 'desc');
     }
 
     public static function getPages(): array

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\SearchVisibility;
+use App\Support\SubmissionFields;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(SearchVisibility::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['cf-turnstile-response']);
+        $exceptions->dontFlash(['cf-turnstile-response', 'review_identifiers', ...SubmissionFields::IDENTIFIERS]);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

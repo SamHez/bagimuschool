@@ -187,3 +187,24 @@
     .fi-body .fi-topbar .fi-global-search { width: 100%; }
     .fi-body .staff-topbar-tools { margin-inline-start: auto; }
 }
+
+.staff-enquiry-message { padding: 1rem; border-radius: .75rem; background: #fbf4f7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.staff-notification-body .staff-records button { margin-block-end: .7rem; }
+.staff-notification-body .staff-records button:disabled { opacity: .65; cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .staff-notifications[open] { animation: staff-notifications-in .27s ease-out both; }
+    @keyframes staff-notifications-in {
+        from { transform: translateX(100%); }
+        to { transform: translateX(0); }
+    }
+    @supports (transition-behavior: allow-discrete) {
+        .staff-notifications {
+            animation: none;
+            transform: translateX(100%);
+            transition: transform .27s ease, display .27s allow-discrete, overlay .27s allow-discrete;
+        }
+        .staff-notifications[open] { animation: none; transform: translateX(0); }
+        @starting-style { .staff-notifications[open] { transform: translateX(100%); } }
+    }
+}

@@ -4,7 +4,12 @@ namespace App\Filament\Resources;
 
 use App\Enums\SubmissionKind;
 use App\Models\Submission;
-use Filament\Actions\ViewAction;
+use App\Support\ReviewSchoolSubmission;
+use App\Support\SubmissionFields;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -40,9 +45,22 @@ abstract class SubmissionResource extends SchoolResource
         return parent::getEloquentQuery()->where('kind', static::$kind->value);
     }
 
+    public static function reviewUrl(Submission $record): string
+    {
+        return static::getUrl('index', [
+            'tableAction' => 'view',
+            'tableActionRecord' => $record->getKey(),
+        ], panel: 'admin');
+    }
+
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function getGlobalSearchResultUrl(Model $record): string
+    {
+        return static::reviewUrl($record);
     }
 
     public static function canView(Model $record): bool
@@ -51,6 +69,11 @@ abstract class SubmissionResource extends SchoolResource
     }
 
     public static function canEdit(Model $record): bool
+    {
+        return static::canView($record);
+    }
+
+    public static function canDelete(Model $record): bool
     {
         return static::canView($record);
     }
@@ -80,13 +103,19 @@ abstract class SubmissionResource extends SchoolResource
                         TextEntry::make('intake_label')->label('Intake'),
                         TextEntry::make('class_label')->label('Class'),
                     ],
-                    SubmissionKind::Recruitment => [TextEntry::make('vacancy_title')->label('Vacancy')],
+                    SubmissionKind::Recruitment => [
+                        TextEntry::make('vacancy_title')->label('Vacancy'),
+                        TextEntry::make('cv')->label('CV')->state('Download PDF')
+                            ->url(fn (Submission $record) => route('staff.cv', $record))
+                            ->visible(fn (Submission $record): bool => filled($record->cv_path)),
+                    ],
                     SubmissionKind::Enquiry => [
                         TextEntry::make('enquiry_type')->label('Enquiry type')->formatStateUsing(fn (string $state) => $state === 'visit' ? 'Visit' : 'General'),
-                        TextEntry::make('message')->columnSpanFull(),
+                        TextEntry::make('message')->columnSpanFull()->extraAttributes(['class' => 'staff-enquiry-message']),
                     ],
                 },
             ]),
+            ...static::profileSections(),
             Section::make('Notes and status history')->columnSpanFull()->schema([
                 RepeatableEntry::make('events')->hiddenLabel()->columns(2)->schema([
                     TextEntry::make('staffMember.name')->label('Recorded by')->placeholder('Online submission'),
@@ -129,7 +158,46 @@ abstract class SubmissionResource extends SchoolResource
             TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => $statuses[$state]),
             TextColumn::make('created_at')->label('Received')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable()->visibleFrom('md'),
         ])->filters([SelectFilter::make('status')->options($statuses), ...$filters])
-            ->recordActions([ViewAction::make()->iconButton()])->defaultSort('created_at', 'desc');
+            ->recordUrl(fn () => null)
+            ->recordActions([
+                Action::make('view')->label('View')->icon('heroicon-o-eye')->iconButton()->size('md')->color('gray')->tooltip('View')
+                    ->authorize(fn (Submission $record): bool => static::canView($record))
+                    ->schema(fn (Schema $schema): Schema => static::infolist($schema))
+                    ->modalSubmitAction(false)
+                    ->modalHeading(fn (Submission $record) => $record->kind->label().' · '.$record->reference)
+                    ->modalWidth('4xl'),
+                Action::make('edit')->label('Update status or notes')->icon('heroicon-o-pencil-square')
+                    ->iconButton()->size('md')->color('gray')->tooltip('Update status or notes')
+                    ->authorize(fn (Submission $record): bool => static::canEdit($record))
+                    ->schema([
+                        Select::make('status')->options($statuses)->in(array_keys($statuses))->required()
+                            ->default(fn (Submission $record) => $record->status),
+                        Textarea::make('note')->label('Internal note')->maxLength(2000),
+                    ])
+                    ->action(fn (Submission $record, array $data) => ReviewSchoolSubmission::record(
+                        $record, $data['status'], $data['note'] ?? null,
+                    ))->successNotificationTitle('Submission updated'),
+                DeleteAction::make()->iconButton()->size('md')->color('gray')->tooltip('Delete')
+                    ->modalDescription('Remove this submission from the staff queue. The school retains the record for its retention policy.'),
+            ])->defaultSort('created_at', 'desc');
+    }
+
+    private static function profileSections(): array
+    {
+        $sections = [];
+
+        foreach (SubmissionFields::sections(static::$kind) as $heading => $fields) {
+            $entries = [];
+            foreach ($fields as $name => $field) {
+                $entries[] = TextEntry::make('profile.'.$name)->label($field[0])
+                    ->placeholder('—')->columnSpan($field[1] === 'textarea' ? 'full' : 1);
+            }
+
+            $sections[] = Section::make($heading)->columns(2)->columnSpanFull()->schema($entries)
+                ->visible(fn (Submission $record): bool => filled($record->profile));
+        }
+
+        return $sections;
     }
 
     private static function contextFilter(string $field, string $label): SelectFilter

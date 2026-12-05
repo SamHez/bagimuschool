@@ -18,6 +18,18 @@ class SchoolActivity
         return Submission::query()->whereIn('kind', array_map(fn (SubmissionKind $kind) => $kind->value, $kinds));
     }
 
+    public static function notificationQueue(): Builder
+    {
+        return static::submissions(static::visibleKinds())->where('status', 'received');
+    }
+
+    public static function unreadNotifications(int $userId): Builder
+    {
+        return static::notificationQueue()->whereNotExists(fn ($query) => $query
+            ->from('submission_notification_reads')->where('user_id', $userId)
+            ->whereColumn('submission_id', 'submissions.id'));
+    }
+
     public static function monthlyAdmissions(): array
     {
         $month = now(config('workflows.timezone'))->startOfMonth()->toImmutable();

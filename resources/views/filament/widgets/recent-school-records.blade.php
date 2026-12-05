@@ -9,7 +9,7 @@
                 <ul class="staff-records">
                     @forelse ($queue['records'] as $record)
                         <li>
-                            <a href="{{ $queue['resource']::getUrl('view', ['record' => $record]) }}">
+                            <a href="{{ $queue['resource']::reviewUrl($record) }}">
                                 <div><strong>{{ $record->name }}</strong><span>{{ $record->class_label ?? $record->vacancy_title ?? ucfirst($record->enquiry_type ?? '') }}</span></div>
                                 <time datetime="{{ $record->created_at->toAtomString() }}">{{ $record->created_at->timezone(config('workflows.timezone'))->format('j M') }}</time>
                             </a>

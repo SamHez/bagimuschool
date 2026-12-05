@@ -99,9 +99,11 @@ cd "$app" &&
 "$php84" artisan migrate:status
 ```
 
-Stop if a command fails and resolve the error before reopening. The migration adds the news posts if needed. Existing published article edits and approved covers are preserved.
+Stop if a command fails and resolve the error before reopening. The migrations add the news posts if needed and make Day Care, Baby, Middle, Top and Primary 1–7 available on the existing January 2027 intake. The school can adjust availability in Admin. The migrations also install any missing school vacancy listings as drafts. In **Admin → Vacancies**, review the listing and its application window before publishing. Existing published article edits and approved covers are preserved.
 
 ## 4. Verify and reopen
+
+Before replacing the live release, switch off online forms in **Site Settings → Privacy and forms** so the updated forms stay closed until the school approves the revised notice. Keep the existing production app key so encrypted submission details remain readable.
 
 1. While in maintenance, confirm the migrations completed and both `storage/` and `bootstrap/cache/` are writable by the web runtime. If the live database already has intakes and vacancies, keep them. Use Filament to open the correct intake and enable classes. If you only need to initialise the standard gallery, run `"$php84" artisan db:seed --class=SchoolGallerySeeder --force` from the app directory after confirming the photos are approved. Bundled photos are used when no approved uploaded cover is set and pupil photos are approved for the site.
 2. Add or update the cPanel cron entry below. If an existing persistent worker already serves the `school-mail` queue, retain it and use `SCHOOL_CRON_WORKER=false`. Refresh configuration with `"$php84" artisan optimize` after changing the environment.
@@ -110,7 +112,15 @@ Stop if a command fails and resolve the error before reopening. The migration ad
    * * * * * /opt/cpanel/ea-php84/root/usr/bin/php "$HOME/bagimuschool/artisan" schedule:run >> "$HOME/bagimuschool/storage/logs/cron.log" 2>&1
    ```
 
-3. From `~/bagimuschool`, run `"$php84" artisan schedule:list`, then `"$php84" artisan up`. Confirm the three Bagimu articles on `/news`. Open `/admissions`, expand **School requirements and rules**, confirm the live class options and sign in at `/admin/login`. Use **Site Settings → Privacy and forms** to review the approved privacy notice and availability. Confirm production Turnstile, receipt generation, staff delivery and the guardian confirmation through a controlled submission. Check the inbox as well as **Site Settings → Mail → Open Mail Log**.
+3. From `~/bagimuschool`, run `"$php84" artisan schedule:list`, then `"$php84" artisan up`. Confirm the three Bagimu articles on `/news`. Open `/admissions`, expand **School requirements and rules**, confirm the live class options and sign in at `/admin/login`. In **Site Settings → Privacy and forms**, save the school-approved notice covering the expanded learner, guardian and applicant details, including national identification numbers when supplied, staff email summaries and retention periods. Enable online forms once the notice is saved. Confirm production Turnstile, receipt generation, staff delivery and the guardian confirmation through a controlled submission. Check the inbox as well as **Site Settings → Mail → Open Mail Log**.
 4. Confirm indexing and publication settings, then rerun `"$php84" artisan optimize` if changed. The guide presents historical information from the 2024 pack. Families can contact the school for current fees, supplies and rules.
+
+Staff email includes contact and workflow details. National ID numbers, pupil profiles and CVs stay in the staff portal. Deleting a submission removes it from the staff queue and retains it in storage for the school's retention process.
+
+### Verify Google indexing
+
+On the live site, use `APP_ENV=production`, `APP_URL=https://bagimupreandprimaryschool.co.ug` and `SITE_INDEXABLE=true`. Keep indexing disabled on staging. Refresh cached configuration with `"$php84" artisan optimize` after environment changes. Check that `/robots.txt` lists the sitemap and that `/sitemap.xml` responds with HTTP 200 and XML. In Google Search Console, submit `sitemap.xml` and use URL Inspection to check the homepage and admissions. The public information pages are eligible for indexing. Staff pages and application forms stay out of the sitemap. [Google sitemap guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+
+## Rollback
 
 If an upgrade check fails, stop and keep maintenance mode on. Restore the previous app and its matching web files from the protected backup. Review the new migrations before reverting to older code and preserve any new submissions and uploads before considering database recovery. Take a fresh protected database snapshot before restoring a prior dump.

@@ -11,12 +11,15 @@ use App\Models\Submission;
 use App\Models\Vacancy;
 use App\Support\PublicForms;
 use App\Support\Site;
+use App\Support\SubmissionFields;
 use App\Support\Turnstile;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -45,22 +48,32 @@ class SubmissionController extends Controller
     public function submitAdmission(Request $request): Response|RedirectResponse
     {
         $notice = $this->currentNotice();
+        $sealed = $request->input('review_identifiers');
+        if (is_string($sealed) && strlen($sealed) <= 2000) {
+            try {
+                [$token, $identifiers] = json_decode(Crypt::decryptString($sealed), true, flags: JSON_THROW_ON_ERROR);
+                abort_unless($token === $request->input('submission_token'), 419);
+                $request->merge(Arr::only($identifiers, SubmissionFields::IDENTIFIERS));
+            } catch (DecryptException|\JsonException) {
+                abort(419, 'The review has expired. Restart the application.');
+            }
+        }
         $data = $request->validate([
             ...$this->contactRules(emailRequired: true),
             'selection' => ['required', 'integer', 'min:1'],
-            'pupil_name' => ['required', 'string', 'max:120'],
+            ...SubmissionFields::rules(SubmissionKind::Admission),
             'guardian_declaration' => ['accepted'],
             'intent' => ['required', Rule::in(['review', 'submit', 'edit'])],
         ]);
         $kind = SubmissionKind::Admission;
         $key = PublicForms::verify($request, $kind, $notice);
-        $existing = Submission::where('request_key', $key)->first();
+        $existing = Submission::withTrashed()->where('request_key', $key)->first();
         if ($existing !== null) {
             return $this->confirm($request, $existing);
         }
 
         if ($data['intent'] === 'edit') {
-            return redirect()->route('admissions-apply', status: 303)->withInput(Arr::except($data, ['intent', 'submission_token']));
+            return redirect()->route('admissions-apply', status: 303)->withInput(Arr::except($data, ['intent', 'submission_token', ...SubmissionFields::IDENTIFIERS]));
         }
 
         $selected = (int) $data['selection'];
@@ -68,17 +81,23 @@ class SubmissionController extends Controller
             $class = $this->eligibleClass($selected);
 
             return $this->render('admission-review', config('site.pages.admissions-apply'), [
-                'data' => $data,
+                'data' => Arr::except($data, SubmissionFields::IDENTIFIERS),
+                'reviewIdentifiers' => Crypt::encryptString(json_encode([
+                    $data['submission_token'], Arr::only($data, SubmissionFields::IDENTIFIERS),
+                ], JSON_THROW_ON_ERROR)),
+                'profile' => Arr::only($data, array_keys(SubmissionFields::fields($kind))),
                 'class' => $class,
                 'token' => $request->input('submission_token'),
             ]);
         }
 
-        return $this->store($request, $kind, $key, $notice, function () use ($data, $selected): array {
+        return $this->store($request, $kind, $key, $notice, function () use ($data, $selected, $kind): array {
             $class = $this->eligibleClass($selected, lock: true);
 
             return [
-                ...Arr::only($data, ['name', 'phone', 'email', 'pupil_name']),
+                ...Arr::only($data, ['name', 'phone', 'email']),
+                'pupil_name' => $data['first_name'].' '.$data['surname'],
+                'profile' => Arr::only($data, array_keys(SubmissionFields::fields($kind))),
                 'intake_class_id' => $class->id,
                 'intake_label' => $class->intake->title(),
                 'class_label' => $class->name,
@@ -110,13 +129,14 @@ class SubmissionController extends Controller
         $kind = SubmissionKind::Recruitment;
         $notice = $this->currentNotice();
         $key = PublicForms::verify($request, $kind, $notice, $vacancy->id);
-        $existing = Submission::where('request_key', $key)->first();
+        $existing = Submission::withTrashed()->where('request_key', $key)->first();
         if ($existing !== null) {
             return $this->confirm($request, $existing);
         }
 
         $data = $request->validate([
             ...$this->contactRules(emailRequired: true),
+            ...SubmissionFields::rules(SubmissionKind::Recruitment),
             'cv' => ['required', File::types(['pdf'])->max('5mb'), 'extensions:pdf'],
         ]);
 
@@ -129,6 +149,7 @@ class SubmissionController extends Controller
 
             return [
                 ...Arr::only($data, ['name', 'phone', 'email']),
+                'profile' => Arr::only($data, array_keys(SubmissionFields::fields(SubmissionKind::Recruitment))),
                 'vacancy_id' => $current->id,
                 'vacancy_title' => $current->title,
             ];
@@ -216,7 +237,7 @@ class SubmissionController extends Controller
 
     private function store(Request $request, SubmissionKind $kind, string $key, string $notice, callable $details): RedirectResponse
     {
-        $existing = Submission::where('request_key', $key)->first();
+        $existing = Submission::withTrashed()->where('request_key', $key)->first();
         if ($existing !== null) {
             return $this->confirm($request, $existing);
         }
@@ -232,7 +253,7 @@ class SubmissionController extends Controller
                     throw ValidationException::withMessages(['submission_token' => 'The privacy notice changed. Review the new notice before continuing.']);
                 }
 
-                $existing = Submission::where('request_key', $key)->first();
+                $existing = Submission::withTrashed()->where('request_key', $key)->first();
                 if ($existing !== null) {
                     return $existing;
                 }
@@ -274,6 +295,8 @@ class SubmissionController extends Controller
 
     private function confirm(Request $request, Submission $submission): RedirectResponse
     {
+        abort_if($submission->trashed(), 410, 'This submission is no longer available.');
+
         $request->session()->put('school_receipt', [
             'reference' => $submission->reference,
             'kind' => $submission->kind->value,

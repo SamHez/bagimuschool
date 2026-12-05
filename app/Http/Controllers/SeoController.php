@@ -41,8 +41,14 @@ class SeoController extends Controller
             }
         }
 
-        return response()->view('seo.sitemap', compact('entries'), 200, [
-            'Content-Type' => 'application/xml; charset=UTF-8',
-        ]);
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+
+        foreach ($entries as $entry) {
+            $url = htmlspecialchars($entry, ENT_QUOTES | ENT_XML1, 'UTF-8');
+            $xml .= "  <url><loc>{$url}</loc></url>\n";
+        }
+
+        return response($xml."</urlset>\n", 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 }

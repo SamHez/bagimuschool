@@ -5,7 +5,6 @@ namespace App\Filament\Resources;
 use App\Enums\StaffRole;
 use App\Filament\Resources\Pages\ManageNews;
 use App\Models\Article;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ArticleResource extends SchoolResource
 {
@@ -54,6 +54,11 @@ class ArticleResource extends SchoolResource
         ]);
     }
 
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record);
+    }
+
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -61,7 +66,7 @@ class ArticleResource extends SchoolResource
             TextColumn::make('state')->badge()->formatStateUsing(fn (string $state) => self::STATES[$state]),
             TextColumn::make('published_at')->dateTime('j M Y, H:i', timezone: config('workflows.timezone'))->sortable(),
         ])->filters([SelectFilter::make('state')->options(self::STATES)])
-            ->recordActions([EditAction::make()])->defaultSort('updated_at', 'desc');
+            ->recordActions(static::rowActions())->defaultSort('updated_at', 'desc');
     }
 
     public static function getPages(): array

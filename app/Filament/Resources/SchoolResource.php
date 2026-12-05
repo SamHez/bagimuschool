@@ -5,6 +5,9 @@ namespace App\Filament\Resources;
 use App\Enums\StaffRole;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -55,6 +58,15 @@ abstract class SchoolResource extends Resource
     public static function canGloballySearch(): bool
     {
         return false;
+    }
+
+    protected static function rowActions(): array
+    {
+        return [
+            ViewAction::make()->iconButton()->size('md')->color('gray')->tooltip('View'),
+            EditAction::make()->iconButton()->size('md')->color('gray')->tooltip('Edit'),
+            DeleteAction::make()->iconButton()->size('md')->color('gray')->tooltip('Delete'),
+        ];
     }
 
     protected static function stage(array $options): Select
